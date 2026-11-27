@@ -9,6 +9,7 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+    <meta name="description" content="Meckman Lab is an experimental engineering studio and the product design partner of Candyland Studio. Explore robotics, AI and product design projects, and shop Meckman Lab designs.">
     <meta property="og:title" content="Meckman Lab">
     <meta property="og:description" content="A space where curiosity meets applied AI.">
     <meta property="og:image" content="https://meckman.org/og-image.png">
@@ -21,6 +22,23 @@
     <!-- Cloudflare Web Analytics -->
     <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "47115954e08e4b54b79d62cec4f82236"}'></script>
     <!-- End Cloudflare Web Analytics -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "Meckman Lab",
+        "url": "https://meckman.org/",
+        "logo": "https://meckman.org/app-icon.png",
+        "description": "Experimental engineering studio for robotics, digital systems and product design. Product design partner of Candyland Studio.",
+        "founder": { "@type": "Person", "name": "Andrew Meckley" },
+        "makesOffer": {
+            "@type": "Offer",
+            "url": "https://store.candylandstudio.com/collections/meckman-lab",
+            "description": "Meckman Lab designed products sold through Candyland Studio",
+            "seller": { "@type": "Organization", "name": "Candyland Studio", "url": "https://store.candylandstudio.com/" }
+        }
+    }
+    </script>
 </head>
 <body>
     <div class="container">
@@ -32,6 +50,13 @@
                 <span class="secondary-text">Explore experiments in robotics, digital systems, and intelligent products that push boundaries between hardware and code.</span>
             </div>
         </header>
+
+        <section class="shop-panel" aria-labelledby="shop-heading">
+            <p class="shop-eyebrow">Shop</p>
+            <h2 id="shop-heading" class="shop-heading">Meckman Lab designs, available at Candyland Studio</h2>
+            <p class="shop-copy">Meckman Lab is the product design partner of <a href="https://store.candylandstudio.com/" class="shop-inline-link">Candyland Studio</a>. Workshop solutions, functional accessories, custom gifts and downloadable 3D printing files, designed here and made, sold and shipped by Candyland Studio.</p>
+            <a class="shop-button" href="https://store.candylandstudio.com/collections/meckman-lab" target="_blank" rel="noopener">Shop the Meckman Lab <span class="nowrap">Collection <span aria-hidden="true">&rarr;</span></span></a>
+        </section>
 
         <main class="projects-section">
             <div class="project-card" data-project="about-me">
@@ -376,6 +401,7 @@
         </main>
         
         <footer class="footer">
+            <p class="footer-partner">Product design partner of <a href="https://store.candylandstudio.com/collections/meckman-lab" target="_blank" rel="noopener">Candyland Studio</a></p>
             <p class="copyright">© 2026 Andrew Meckley. All rights reserved.</p>
         </footer>
     </div>
