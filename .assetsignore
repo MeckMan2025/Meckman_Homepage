@@ -24,3 +24,6 @@ logo-options.txt
 meckman-lab-product-brief.txt
 project-requirements.txt
 securityupdateplan.txt
+
+# Sub-sites deployed as their own Workers
+automationserver/

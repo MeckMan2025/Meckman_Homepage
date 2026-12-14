@@ -1,0 +1,11 @@
+# Separate Worker for automationserver.meckman.org (deploy from this folder: npx wrangler deploy)
+name = "meckman-automationserver"
+compatibility_date = "2025-11-09"
+workers_dev = false
+
+[assets]
+directory = "."
+
+[[routes]]
+pattern = "automationserver.meckman.org"
+custom_domain = true

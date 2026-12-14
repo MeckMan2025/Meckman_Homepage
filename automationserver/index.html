@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Automation Server: How It Works</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --card: #ffffff; --ink: #1d1d1b; --muted: #5f5e58; --line: #dcd9cf;
+    --ets: #2f6fb3; --ets-soft: #e6eff9;
+    --lim: #b8860b; --lim-soft: #fbf1d9;
+    --srv: #3d8b5a; --srv-soft: #e3f2e8;
+    --human: #a2462f; --human-soft: #f8e6e0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 40px 22px 64px; }
+  h1 { font-size: 2rem; margin: 0 0 6px; letter-spacing: -0.01em; }
+  h2 { font-size: 1.35rem; margin: 48px 0 6px; }
+  h3 { font-size: 1.05rem; margin: 0 0 6px; }
+  p.lead { color: var(--muted); margin: 0 0 8px; font-size: 1.08rem; }
+  p.sub { color: var(--muted); margin: 0 0 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+
+  /* Big picture */
+  .layers { display: grid; gap: 14px; }
+  .layer { border-radius: 12px; padding: 14px 18px; border: 1px solid var(--line); background: var(--card); }
+  .layer .tag { font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 8px; }
+  .box { border-radius: 10px; padding: 10px 12px; border: 1px solid var(--line); background: #fbfaf7; font-size: .95rem; }
+  .box b { display: block; }
+  .box small { color: var(--muted); }
+  .box.ets { background: var(--ets-soft); border-color: #bcd3ec; }
+  .box.lim { background: var(--lim-soft); border-color: #ecd59d; }
+  .box.srv { background: var(--srv-soft); border-color: #b9dcc5; }
+  .box.human { background: var(--human-soft); border-color: #e9c3b7; }
+  .arrow-down { text-align: center; color: var(--muted); font-size: .9rem; margin: -4px 0; }
+  .arrow-down span { display: inline-block; padding: 0 10px; }
+
+  /* Pipeline */
+  .pipe { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; margin: 14px 0 4px; }
+  .step { flex: 1 1 0; min-width: 104px; background: var(--card); border: 1px solid var(--line);
+          border-radius: 10px; padding: 10px 12px; position: relative; font-size: .92rem; }
+  .step .n { font-size: .72rem; font-weight: 700; color: var(--muted); letter-spacing: .05em; }
+  .step b { display: block; margin: 2px 0 2px; }
+  .step.human { background: var(--human-soft); border-color: #e9c3b7; }
+  .step.ai { background: #efeaf8; border-color: #d3c8ec; }
+  .step.srv { background: var(--srv-soft); border-color: #b9dcc5; }
+  .step.out { background: #eef0f2; border-color: #cfd4d9; }
+  .join { flex: 0 0 18px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-weight: 700; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .85rem; color: var(--muted); margin: 6px 0 0; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; border: 1px solid rgba(0,0,0,.12); }
+
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .proj-ets { border-top: 5px solid var(--ets); }
+  .proj-lim { border-top: 5px solid var(--lim); }
+  ol.flow { margin: 8px 0 0; padding-left: 22px; }
+  ol.flow li { margin: 0 0 8px; }
+  ul.tight { margin: 6px 0 0; padding-left: 20px; }
+  ul.tight li { margin: 0 0 5px; }
+
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: .94rem; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #efede6; font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+
+  .guards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+  .guard { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: .94rem; }
+  .guard b { display: block; margin-bottom: 3px; }
+  footer { margin-top: 48px; color: var(--muted); font-size: .85rem; }
+  @media (max-width: 640px) { .join { flex-basis: 100%; height: 18px; transform: rotate(90deg); } }
+</style>
+</head>
+<body>
+<main>
+
+<h1>The Automation Server</h1>
+<p class="lead">How a teammate's idea turns into a live app update, with AI doing the work and people making the calls.</p>
+<p class="sub">This covers two team apps: <b>Everything That's Scrum (ETS)</b>, the project tracker, and <b>Limitless Scrum</b>, its sister app for an FRC team. Both rely on one small always-on computer at home.</p>
+
+<!-- ============ BIG PICTURE ============ -->
+<h2>1. The big picture</h2>
+<p class="sub">Four layers. People use the apps. The apps live in the cloud. The automation server does the background work. GitHub stores the code and the history.</p>
+
+<div class="layers">
+  <div class="layer">
+    <div class="tag">People</div>
+    <div class="row">
+      <div class="box human"><b>Team members</b><small>Use the apps on phones and laptops and send suggestions</small></div>
+      <div class="box human"><b>Reviewers / approvers</b><small>Approve suggestions, approve plans and press "Go live"</small></div>
+      <div class="box human"><b>Me, from my phone</b><small>Can open a Claude Code session on the server from anywhere</small></div>
+    </div>
+  </div>
+  <div class="arrow-down"><span>▼ use the apps &nbsp;·&nbsp; ▲ get notifications</span></div>
+
+  <div class="layer">
+    <div class="tag">The apps (in the cloud)</div>
+    <div class="row">
+      <div class="box ets"><b>ETS Project Tracker</b><small>React web app on Cloudflare Pages, with a Supabase database, sign-in and file storage</small></div>
+      <div class="box lim"><b>Limitless Scrum</b><small>React app and a Node back end in a container on the robotics team's web server, with PostgreSQL</small></div>
+    </div>
+  </div>
+  <div class="arrow-down"><span>▼ reads suggestions, writes updates &nbsp;·&nbsp; ▲ ships new versions</span></div>
+
+  <div class="layer">
+    <div class="tag">The automation server (at home, always on)</div>
+    <div class="row">
+      <div class="box srv"><b>ETS suggestion agent</b><small>Every 10 minutes</small></div>
+      <div class="box srv"><b>Limitless suggestion agent</b><small>Every 10 minutes</small></div>
+      <div class="box srv"><b>ETS nightly backup</b><small>Every night at 2 AM, to the home NAS</small></div>
+      <div class="box srv"><b>Remote Control</b><small>Lets the Claude phone app reach this machine</small></div>
+    </div>
+    <p style="margin:10px 0 0;color:var(--muted);font-size:.9rem">Hardware: an NVIDIA Jetson Orin NX (a small, low-power Linux computer). The jobs are scheduled Linux services that restart themselves after a crash or a reboot.</p>
+  </div>
+  <div class="arrow-down"><span>▼ pushes code, opens issues and pull requests &nbsp;·&nbsp; ▲ pulls code</span></div>
+
+  <div class="layer">
+    <div class="tag">Code and history</div>
+    <div class="row">
+      <div class="box"><b>GitHub</b><small>One repo per app. Each change is a commit you can undo</small></div>
+      <div class="box"><b>Claude (AI)</b><small>Reads the code, writes plans and makes the approved changes</small></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SHARED PATTERN ============ -->
+<h2>2. One idea, both apps: suggestion to release</h2>
+<p class="sub">Both agents follow the same loop. AI does the slow parts. A person approves each key step. Nothing goes live without a human "yes".</p>
+
+<div class="pipe">
+  <div class="step human"><div class="n">STEP 1</div><b>Suggest</b>A teammate submits an idea in the app</div>
+  <div class="join">→</div>
+  <div class="step human"><div class="n">STEP 2</div><b>Approve idea</b>A reviewer marks it approved</div>
+  <div class="join">→</div>
+  <div class="step ai"><div class="n">STEP 3</div><b>AI plans</b>Claude reads the code and writes a plan</div>
+  <div class="join">→</div>
+  <div class="step human"><div class="n">STEP 4</div><b>Approve plan</b>Approve, request changes or reject</div>
+  <div class="join">→</div>
+  <div class="step ai"><div class="n">STEP 5</div><b>AI builds</b>Claude makes exactly the approved change</div>
+  <div class="join">→</div>
+  <div class="step srv"><div class="n">STEP 6</div><b>Checks</b>Build, tests and safety checks must all pass</div>
+  <div class="join">→</div>
+  <div class="step out"><div class="n">STEP 7</div><b>Release</b>Shipped, and everyone is notified</div>
+</div>
+<div class="legend">
+  <span><i style="background:var(--human-soft)"></i>Person decides</span>
+  <span><i style="background:#efeaf8"></i>AI works</span>
+  <span><i style="background:var(--srv-soft)"></i>Server checks</span>
+  <span><i style="background:#eef0f2"></i>Result</span>
+</div>
+
+<!-- ============ PER PROJECT ============ -->
+<h2>3. End to end, app by app</h2>
+<p class="sub">Same loop, with two differences: <b>where the reviewing happens</b> and <b>how a release reaches users</b>.</p>
+
+<div class="two">
+  <div class="card proj-ets">
+    <h3>ETS Project Tracker</h3>
+    <p style="margin:0;color:var(--muted);font-size:.92rem">Reviewing happens on GitHub. A push goes live by itself.</p>
+    <ol class="flow">
+      <li><b>Pick up.</b> Every 10 minutes the agent checks the database for suggestions that were just approved.</li>
+      <li><b>Triage.</b> Claude reads the code (read-only) and opens a GitHub issue with one of three outcomes: <i>proposal</i> (change recommended), <i>no-change</i> (with a draft reply) or <i>needs-info</i> (with questions). The approvers get an in-app notification and a phone push.</li>
+      <li><b>Review on the issue.</b> An approver comments <code>/approve</code> or <code>/reject</code>. Any other comment counts as feedback, and Claude rewrites the proposal.</li>
+      <li><b>Build.</b> In its own copy of the code, Claude makes the change and adds a notebook entry. The script blocks changes to protected files and requires a clean build.</li>
+      <li><b>Database changes (if any).</b> Before anything is applied, the agent runs the access tests, backs up the database, trial-runs the change and its undo, then applies it. If the tests fail afterward, it runs the undo automatically.</li>
+      <li><b>Ship.</b> The agent pushes to <code>main</code>. GitHub Actions builds the app and deploys it to Cloudflare Pages. The issue closes with a note on how to undo the change.</li>
+    </ol>
+  </div>
+
+  <div class="card proj-lim">
+    <h3>Limitless Scrum</h3>
+    <p style="margin:0;color:var(--muted);font-size:.92rem">Reviewing happens inside the app. Changes go to a preview first.</p>
+    <ol class="flow">
+      <li><b>Pick up.</b> Every 10 minutes the agent asks the app's server for newly approved suggestions, using a limited key that can only do the agent's own steps.</li>
+      <li><b>Plan.</b> Claude (read-only) writes the problem, the plan, the files it will touch and a "What's New" line. The plan appears in the app under <i>Plans and releases</i>.</li>
+      <li><b>Review in the app.</b> A plan approver chooses <i>Approve</i>, <i>Request changes</i> or <i>Reject</i>. The server saves a frozen copy of the exact plan that was approved.</li>
+      <li><b>Build in a sandbox.</b> Claude makes the change. The install, build and tests then run in a locked-down sandbox that can't see any passwords or keys.</li>
+      <li><b>Preview.</b> The agent tags a new version and opens a pull request on the team website repo. Once it merges, the new version is on a password-protected <b>preview</b> site.</li>
+      <li><b>Go live.</b> When an approver presses <i>Go live</i> in the app, the agent tags a release. The team's web server picks it up and the plan is marked <i>Live</i>. Teammates see a "What's New" popup.</li>
+    </ol>
+  </div>
+</div>
+
+<h2>4. Side by side</h2>
+<table>
+  <tr><th></th><th>ETS Project Tracker</th><th>Limitless Scrum</th></tr>
+  <tr><td>Who uses it</td><td>Robotics teams, as a scrum board and project tracker</td><td>An FRC team (a rebranded copy of ETS)</td></tr>
+  <tr><td>Where it runs</td><td>Cloudflare Pages, with Supabase for data and sign-in</td><td>A container on the robotics team's server, with PostgreSQL</td></tr>
+  <tr><td>Where humans review</td><td>GitHub issues (<code>/approve</code>)</td><td>Inside the app (buttons)</td></tr>
+  <tr><td>How it ships</td><td>Push to main, then an automatic deploy</td><td>Version tag, then preview, then "Go live"</td></tr>
+  <tr><td>Database changes</td><td>Yes: tested, backed up and undone automatically if needed</td><td>No: the build is code only</td></tr>
+  <tr><td>Extra job</td><td>Nightly full backup to the home NAS (keeps the newest 2)</td><td>None</td></tr>
+  <tr><td>Undo</td><td>Revert the commit (the issue says how)</td><td>Roll the server back to the previous release</td></tr>
+</table>
+
+<!-- ============ SAFETY ============ -->
+<h2>5. Guardrails</h2>
+<p class="sub">Anyone on a team can type a suggestion, so suggestion text is treated as untrusted input from start to finish.</p>
+<div class="guards">
+  <div class="guard"><b>People hold the keys</b>Only named approvers can approve a plan or a release. AI can't approve its own work.</div>
+  <div class="guard"><b>Read-only planning</b>The AI that reads suggestions can only read code: no commands, no internet and no tools.</div>
+  <div class="guard"><b>Build what was approved</b>The build step sees only the approved plan, never the raw suggestion.</div>
+  <div class="guard"><b>Protected files</b>The agent refuses a change that touches build config, deploy files, its own code or security files.</div>
+  <div class="guard"><b>No secrets in the build</b>Builds and tests run with a clean environment and can't see passwords or tokens. Credentials come into play only after every check passes.</div>
+  <div class="guard"><b>Small steps</b>One run at a time and at most 3 new suggestions per run. Every failure shows "Needs attention" and has a "Try again" option.</div>
+  <div class="guard"><b>Backups</b>A full nightly backup, checksum-verified on the NAS, plus a fresh backup right before any database change.</div>
+  <div class="guard"><b>One machine only</b>Each job runs on exactly one computer, so two agents never act on the same suggestion.</div>
+</div>
+
+<!-- ============ SERVER ============ -->
+<h2>6. Why a home server?</h2>
+<div class="card">
+  <ul class="tight">
+    <li><b>Always on.</b> The jobs used to run on a MacBook, which slept, traveled and rebooted for updates. The Jetson stays on and uses little power.</li>
+    <li><b>Runs itself.</b> Each job is a scheduled Linux service. It starts at boot without anyone logging in and restarts after a crash.</li>
+    <li><b>Easy to reach.</b> Remote Control lets me open a Claude Code session on the server from the Claude phone app to check logs or fix things.</li>
+    <li><b>Easy to undo.</b> The old Mac copies of the jobs are switched off, not deleted, so any job can be moved back in a few commands.</li>
+  </ul>
+</div>
+
+<footer>Architecture overview only. Passwords, keys, addresses and account details are left out on purpose.</footer>
+</main>
+</body>
+</html>
