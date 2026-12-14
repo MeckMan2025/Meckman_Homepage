@@ -71,6 +71,9 @@
   .guard b { display: block; margin-bottom: 3px; }
   footer { margin-top: 48px; color: var(--muted); font-size: .85rem; }
   @media (max-width: 640px) { .join { flex-basis: 100%; height: 18px; transform: rotate(90deg); } }
+
+  .diagram { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 760px; height: auto; font-family: inherit; }
 </style>
 </head>
 <body>
@@ -79,6 +82,217 @@
 <h1>The Automation Server</h1>
 <p class="lead">How a teammate's idea turns into a live app update, with AI doing the work and people making the calls.</p>
 <p class="sub">This covers two team apps: <b>Everything That's Scrum (ETS)</b>, the project tracker, and <b>Limitless Scrum</b>, its sister app for an FRC team. Both rely on one small always-on computer at home.</p>
+
+
+<!-- ============ AT A GLANCE (generated diagrams) ============ -->
+<section class="glance">
+  <h2 style="margin-top:32px">At a glance: the architecture</h2>
+  <p class="sub">What talks to what. Arrows show which way the work moves.</p>
+  <div class="diagram"><svg viewBox="0 0 1000 560" role="img" aria-label="Architecture: people use two cloud apps; the automation server at home runs the agents, backup and Remote Control; Claude does the AI work and GitHub stores the code and deploys new versions to the apps." font-family="inherit"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#8a877d"/></marker>
+</defs>
+<rect x="20" y="40" width="175" height="400" rx="14" fill="#fbfaf7" stroke="#dcd9cf"/><text x="36" y="64" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#5f5e58">PEOPLE</text>
+<rect x="32" y="80" width="151" height="74" rx="10" fill="#f8e6e0" stroke="#d9a493"/>
+<text x="44" y="104" font-size="15" font-weight="700" fill="#1d1d1b">Team members</text>
+<text x="44" y="122" font-size="12" fill="#5f5e58">Use the apps and</text>
+<text x="44" y="138" font-size="12" fill="#5f5e58">send suggestions</text>
+<rect x="32" y="200" width="151" height="74" rx="10" fill="#f8e6e0" stroke="#d9a493"/>
+<text x="44" y="224" font-size="15" font-weight="700" fill="#1d1d1b">Approvers</text>
+<text x="44" y="242" font-size="12" fill="#5f5e58">Approve ideas, plans</text>
+<text x="44" y="258" font-size="12" fill="#5f5e58">and releases</text>
+<rect x="32" y="344" width="151" height="74" rx="10" fill="#f8e6e0" stroke="#d9a493"/>
+<text x="44" y="368" font-size="15" font-weight="700" fill="#1d1d1b">Me, on my phone</text>
+<text x="44" y="386" font-size="12" fill="#5f5e58">Claude app, from</text>
+<text x="44" y="402" font-size="12" fill="#5f5e58">anywhere</text>
+<rect x="290" y="40" width="220" height="400" rx="14" fill="#fbfaf7" stroke="#dcd9cf"/><text x="306" y="64" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#5f5e58">APPS IN THE CLOUD</text>
+<rect x="304" y="82" width="192" height="96" rx="10" fill="#e6eff9" stroke="#8db3dd"/>
+<text x="316" y="106" font-size="15" font-weight="700" fill="#1d1d1b">ETS Project Tracker</text>
+<text x="316" y="124" font-size="12" fill="#5f5e58">Web app on Cloudflare</text>
+<text x="316" y="140" font-size="12" fill="#5f5e58">Supabase: data, sign-in,</text>
+<text x="316" y="156" font-size="12" fill="#5f5e58">files</text>
+<rect x="304" y="222" width="192" height="96" rx="10" fill="#fbf1d9" stroke="#e0bd66"/>
+<text x="316" y="246" font-size="15" font-weight="700" fill="#1d1d1b">Limitless Scrum</text>
+<text x="316" y="264" font-size="12" fill="#5f5e58">Container on the robotics</text>
+<text x="316" y="280" font-size="12" fill="#5f5e58">team&#x27;s web server</text>
+<text x="316" y="296" font-size="12" fill="#5f5e58">Node + PostgreSQL</text>
+<rect x="560" y="40" width="425" height="400" rx="14" fill="#fbfaf7" stroke="#dcd9cf"/><text x="576" y="64" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#5f5e58">AT HOME</text>
+<rect x="576" y="74" width="248" height="354" rx="12" fill="#f2f9f4" stroke="#94c9a6" stroke-width="1.5"/>
+<text x="592" y="98" font-size="15" font-weight="700" fill="#1d1d1b">Automation server</text>
+<text x="592" y="115" font-size="12" fill="#5f5e58">NVIDIA Jetson Orin NX · Linux</text>
+<rect x="590" y="126" width="220" height="54" rx="10" fill="#e3f2e8" stroke="#94c9a6"/>
+<text x="602" y="150" font-size="13.5" font-weight="700" fill="#1d1d1b">ETS suggestion agent</text>
+<text x="602" y="168" font-size="11.5" fill="#5f5e58">every 10 min</text>
+<rect x="590" y="194" width="220" height="54" rx="10" fill="#e3f2e8" stroke="#94c9a6"/>
+<text x="602" y="218" font-size="13.5" font-weight="700" fill="#1d1d1b">Limitless suggestion agent</text>
+<text x="602" y="236" font-size="11.5" fill="#5f5e58">every 10 min</text>
+<rect x="590" y="262" width="220" height="54" rx="10" fill="#e3f2e8" stroke="#94c9a6"/>
+<text x="602" y="286" font-size="13.5" font-weight="700" fill="#1d1d1b">ETS nightly backup</text>
+<text x="602" y="304" font-size="11.5" fill="#5f5e58">2 AM daily</text>
+<rect x="590" y="330" width="220" height="54" rx="10" fill="#e3f2e8" stroke="#94c9a6"/>
+<text x="602" y="354" font-size="13.5" font-weight="700" fill="#1d1d1b">Remote Control</text>
+<text x="602" y="372" font-size="11.5" fill="#5f5e58">always on</text>
+<text x="592" y="412" font-size="11" fill="#5f5e58">Services restart after a crash or reboot</text>
+<rect x="850" y="252" width="120" height="74" rx="10" fill="#eef0f2" stroke="#b5bdc6"/>
+<text x="862" y="276" font-size="14" font-weight="700" fill="#1d1d1b">Home NAS</text>
+<text x="862" y="294" font-size="11.5" fill="#5f5e58">Backup copies,</text>
+<text x="862" y="310" font-size="11.5" fill="#5f5e58">newest 2 kept</text>
+<rect x="304" y="484" width="192" height="64" rx="10" fill="#eef0f2" stroke="#b5bdc6"/>
+<text x="316" y="508" font-size="15" font-weight="700" fill="#1d1d1b">GitHub</text>
+<text x="316" y="526" font-size="12" fill="#5f5e58">Code, history, issues</text>
+<rect x="590" y="484" width="220" height="64" rx="10" fill="#efeaf8" stroke="#b9a8e0"/>
+<text x="602" y="508" font-size="15" font-weight="700" fill="#1d1d1b">Claude (AI)</text>
+<text x="602" y="526" font-size="12" fill="#5f5e58">Writes plans, builds changes</text>
+<path d="M200,232 h26 v-14 l26,28 l-26,28 v-14 h-26 z" fill="#ece9e1" stroke="#dcd9cf"/>
+<text x="224" y="184" font-size="11" font-weight="600" text-anchor="middle" fill="#5f5e58">use</text>
+<text x="224" y="199" font-size="11" font-weight="600" text-anchor="middle" fill="#5f5e58">suggest</text>
+<text x="224" y="214" font-size="11" font-weight="600" text-anchor="middle" fill="#5f5e58">approve</text>
+<path d="M500,130 L586,153" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M500,130 L586,153" fill="none" stroke="#8a877d" stroke-width="2" marker-start="url(#ah)" marker-end="url(#ah)"/>
+<path d="M500,270 L586,221" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M500,270 L586,221" fill="none" stroke="#8a877d" stroke-width="2" marker-start="url(#ah)" marker-end="url(#ah)"/>
+<rect x="503" y="180" width="81" height="16" rx="4" fill="#ffffff" opacity="0.92"/><text x="543" y="192" font-size="10.5" font-weight="600" text-anchor="middle" fill="#5f5e58">every 10 min</text>
+<path d="M812,289 L846,289" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M812,289 L846,289" fill="none" stroke="#8a877d" stroke-width="2" marker-end="url(#ah)"/>
+<path d="M187,392 C330,430 470,420 586,357" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M187,392 C330,430 470,420 586,357" fill="none" stroke="#8a877d" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ah)"/>
+<rect x="348" y="410" width="104" height="16" rx="4" fill="#ffffff" opacity="0.92"/><text x="400" y="422" font-size="10.5" font-weight="600" text-anchor="middle" fill="#5f5e58">Claude phone app</text>
+<path d="M700,432 L700,480" fill="none" stroke="#8a877d" stroke-width="2" marker-start="url(#ah)" marker-end="url(#ah)"/>
+<path d="M590,440 C560,470 530,500 500,512" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M590,440 C560,470 530,500 500,512" fill="none" stroke="#8a877d" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="514" y="456" width="63" height="16" rx="4" fill="#ffffff" opacity="0.92"/><text x="545" y="468" font-size="10.5" font-weight="600" text-anchor="middle" fill="#5f5e58">push code</text>
+<path d="M300,516 H272 V132 H300" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M300,516 H272 V132 H300" fill="none" stroke="#8a877d" stroke-width="2" marker-end="url(#ah)"/>
+<path d="M272,272 H300" fill="none" stroke="#8a877d" stroke-width="2" marker-end="url(#ah)"/>
+<text x="266" y="372" font-size="11" font-weight="600" fill="#5f5e58" transform="rotate(-90 266 372)">deploys new versions</text>
+</svg></div>
+
+  <h2>At a glance: from idea to release</h2>
+  <p class="sub">The same loop for both apps. They differ in where people review and how a release reaches users.</p>
+  <div class="diagram"><svg viewBox="0 0 1000 534" role="img" aria-label="Workflow: for both apps a suggestion is approved, Claude writes a plan, a person approves it, Claude builds it with checks, and it ships. Nightly, the ETS database is backed up to the home NAS." font-family="inherit"><defs>
+  <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#8a877d"/></marker>
+</defs>
+<rect x="6" y="36" width="988" height="162" rx="14" fill="#e6eff9" opacity="0.55"/>
+<rect x="6" y="36" width="6" height="162" rx="3" fill="#2f6fb3"/>
+<text x="24" y="58" font-size="14" font-weight="700" fill="#2f6fb3">ETS Project Tracker: reviews on GitHub, a push goes live</text>
+<rect x="20" y="70" width="122" height="94" rx="10" fill="#f8e6e0" stroke="#d9a493"/>
+<text x="30" y="87" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">1 · ETS APP</text>
+<text x="30" y="106" font-size="13.5" font-weight="700" fill="#1d1d1b">Suggest</text>
+<text x="30" y="124" font-size="11" fill="#5f5e58">A teammate sends</text>
+<text x="30" y="138" font-size="11" fill="#5f5e58">an idea</text>
+<rect x="160" y="70" width="122" height="94" rx="10" fill="#f8e6e0" stroke="#d9a493"/>
+<text x="170" y="87" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">2 · ETS APP</text>
+<text x="170" y="106" font-size="13.5" font-weight="700" fill="#1d1d1b">Approve idea</text>
+<text x="170" y="124" font-size="11" fill="#5f5e58">A reviewer</text>
+<text x="170" y="138" font-size="11" fill="#5f5e58">approves it</text>
+<path d="M144,117.0 L157,117.0" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
+<rect x="300" y="70" width="122" height="94" rx="10" fill="#efeaf8" stroke="#b9a8e0"/>
+<text x="310" y="87" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">3 · JETSON + AI</text>
+<text x="310" y="106" font-size="13.5" font-weight="700" fill="#1d1d1b">AI proposal</text>
+<text x="310" y="124" font-size="11" fill="#5f5e58">Claude reads code,</text>
+<text x="310" y="138" font-size="11" fill="#5f5e58">opens an issue</text>
+<path d="M284,117.0 L297,117.0" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
+<rect x="440" y="70" width="122" height="94" rx="10" fill="#f8e6e0" stroke="#d9a493"/>
+<text x="450" y="87" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">4 · GITHUB</text>
+<text x="450" y="106" font-size="13.5" font-weight="700" fill="#1d1d1b">/approve</text>
+<text x="450" y="124" font-size="11" fill="#5f5e58">Or comment to ask</text>
+<text x="450" y="138" font-size="11" fill="#5f5e58">for changes</text>
+<path d="M424,117.0 L437,117.0" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
+<rect x="580" y="70" width="122" height="94" rx="10" fill="#efeaf8" stroke="#b9a8e0"/>
+<text x="590" y="87" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">5 · JETSON + AI</text>
+<text x="590" y="106" font-size="13.5" font-weight="700" fill="#1d1d1b">Build + check</text>
+<text x="590" y="124" font-size="11" fill="#5f5e58">Makes the change;</text>
+<text x="590" y="138" font-size="11" fill="#5f5e58">build must pass</text>
+<path d="M564,117.0 L577,117.0" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
+<rect x="720" y="70" width="122" height="94" rx="10" fill="#e3f2e8" stroke="#94c9a6"/>
+<text x="730" y="87" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">6 · JETSON</text>
+<text x="730" y="106" font-size="13.5" font-weight="700" fill="#1d1d1b">Safe DB change</text>
+<text x="730" y="124" font-size="11" fill="#5f5e58">If needed: backup,</text>
+<text x="730" y="138" font-size="11" fill="#5f5e58">test, auto-undo</text>
+<path d="M704,117.0 L717,117.0" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
+<rect x="860" y="70" width="122" height="94" rx="10" fill="#eef0f2" stroke="#b5bdc6"/>
+<text x="870" y="87" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">7 · CLOUDFLARE</text>
+<text x="870" y="106" font-size="13.5" font-weight="700" fill="#1d1d1b">Live</text>
+<text x="870" y="124" font-size="11" fill="#5f5e58">Push to main</text>
+<text x="870" y="138" font-size="11" fill="#5f5e58">deploys the app</text>
+<path d="M844,117.0 L857,117.0" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
+<rect x="6" y="216" width="988" height="162" rx="14" fill="#fbf1d9" opacity="0.55"/>
+<rect x="6" y="216" width="6" height="162" rx="3" fill="#b8860b"/>
+<text x="24" y="238" font-size="14" font-weight="700" fill="#b8860b">Limitless Scrum: reviews in the app, preview first</text>
+<rect x="20" y="250" width="122" height="94" rx="10" fill="#f8e6e0" stroke="#d9a493"/>
+<text x="30" y="267" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">1 · LIMITLESS APP</text>
+<text x="30" y="286" font-size="13.5" font-weight="700" fill="#1d1d1b">Suggest</text>
+<text x="30" y="304" font-size="11" fill="#5f5e58">A teammate sends</text>
+<text x="30" y="318" font-size="11" fill="#5f5e58">an idea</text>
+<rect x="160" y="250" width="122" height="94" rx="10" fill="#f8e6e0" stroke="#d9a493"/>
+<text x="170" y="267" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">2 · LIMITLESS APP</text>
+<text x="170" y="286" font-size="13.5" font-weight="700" fill="#1d1d1b">Approve idea</text>
+<text x="170" y="304" font-size="11" fill="#5f5e58">A reviewer</text>
+<text x="170" y="318" font-size="11" fill="#5f5e58">approves it</text>
+<path d="M144,297.0 L157,297.0" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
+<rect x="300" y="250" width="122" height="94" rx="10" fill="#efeaf8" stroke="#b9a8e0"/>
+<text x="310" y="267" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">3 · JETSON + AI</text>
+<text x="310" y="286" font-size="13.5" font-weight="700" fill="#1d1d1b">AI plan</text>
+<text x="310" y="304" font-size="11" fill="#5f5e58">Plan appears in</text>
+<text x="310" y="318" font-size="11" fill="#5f5e58">the app</text>
+<path d="M284,297.0 L297,297.0" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
+<rect x="440" y="250" width="122" height="94" rx="10" fill="#f8e6e0" stroke="#d9a493"/>
+<text x="450" y="267" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">4 · LIMITLESS APP</text>
+<text x="450" y="286" font-size="13.5" font-weight="700" fill="#1d1d1b">Approve plan</text>
+<text x="450" y="304" font-size="11" fill="#5f5e58">Or request changes</text>
+<text x="450" y="318" font-size="11" fill="#5f5e58">or reject</text>
+<path d="M424,297.0 L437,297.0" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
+<rect x="580" y="250" width="122" height="94" rx="10" fill="#efeaf8" stroke="#b9a8e0"/>
+<text x="590" y="267" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">5 · JETSON + AI</text>
+<text x="590" y="286" font-size="13.5" font-weight="700" fill="#1d1d1b">Sandbox build</text>
+<text x="590" y="304" font-size="11" fill="#5f5e58">Build and tests</text>
+<text x="590" y="318" font-size="11" fill="#5f5e58">can&#x27;t see secrets</text>
+<path d="M564,297.0 L577,297.0" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
+<rect x="720" y="250" width="122" height="94" rx="10" fill="#eef0f2" stroke="#b5bdc6"/>
+<text x="730" y="267" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">6 · TEAM SERVER</text>
+<text x="730" y="286" font-size="13.5" font-weight="700" fill="#1d1d1b">Preview</text>
+<text x="730" y="304" font-size="11" fill="#5f5e58">New version on</text>
+<text x="730" y="318" font-size="11" fill="#5f5e58">the preview site</text>
+<path d="M704,297.0 L717,297.0" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
+<rect x="860" y="250" width="122" height="94" rx="10" fill="#f8e6e0" stroke="#d9a493"/>
+<text x="870" y="267" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">7 · LIMITLESS APP</text>
+<text x="870" y="286" font-size="13.5" font-weight="700" fill="#1d1d1b">Go live</text>
+<text x="870" y="304" font-size="11" fill="#5f5e58">Approver presses it;</text>
+<text x="870" y="318" font-size="11" fill="#5f5e58">What&#x27;s New popup</text>
+<path d="M844,297.0 L857,297.0" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
+<path d="M501.0,164 C501.0,186 361.0,186 361.0,167" fill="none" stroke="#8a877d" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ah2)"/>
+<text x="431.0" y="192" font-size="10.5" text-anchor="middle" fill="#5f5e58">changes requested → AI rewrites</text>
+<path d="M501.0,344 C501.0,366 361.0,366 361.0,347" fill="none" stroke="#8a877d" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ah2)"/>
+<text x="431.0" y="372" font-size="10.5" text-anchor="middle" fill="#5f5e58">changes requested → AI rewrites</text>
+<rect x="6" y="396" width="988" height="92" rx="14" fill="#e3f2e8" opacity="0.55"/>
+<rect x="6" y="396" width="6" height="92" rx="3" fill="#3d8b5a"/>
+<text x="24" y="418" font-size="14" font-weight="700" fill="#3d8b5a">Every night at 2 AM: ETS backup</text>
+<rect x="20" y="430" width="176" height="46" rx="9" fill="#ffffff" stroke="#94c9a6"/>
+<text x="30" y="449" font-size="13" font-weight="700" fill="#1d1d1b">ETS database</text>
+<text x="30" y="466" font-size="11" fill="#5f5e58">tables, accounts, files</text>
+<rect x="218" y="430" width="176" height="46" rx="9" fill="#ffffff" stroke="#94c9a6"/>
+<text x="228" y="449" font-size="13" font-weight="700" fill="#1d1d1b">Full backup</text>
+<text x="228" y="466" font-size="11" fill="#5f5e58">on the Jetson</text>
+<path d="M198,453 L215,453" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
+<rect x="416" y="430" width="176" height="46" rx="9" fill="#ffffff" stroke="#94c9a6"/>
+<text x="426" y="449" font-size="13" font-weight="700" fill="#1d1d1b">Copy to NAS</text>
+<text x="426" y="466" font-size="11" fill="#5f5e58">over the home network</text>
+<path d="M396,453 L413,453" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
+<rect x="614" y="430" width="176" height="46" rx="9" fill="#ffffff" stroke="#94c9a6"/>
+<text x="624" y="449" font-size="13" font-weight="700" fill="#1d1d1b">Verify</text>
+<text x="624" y="466" font-size="11" fill="#5f5e58">checksum every file</text>
+<path d="M594,453 L611,453" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
+<rect x="812" y="430" width="176" height="46" rx="9" fill="#ffffff" stroke="#94c9a6"/>
+<text x="822" y="449" font-size="13" font-weight="700" fill="#1d1d1b">Rotate</text>
+<text x="822" y="466" font-size="11" fill="#5f5e58">keep the newest 2</text>
+<path d="M792,453 L809,453" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
+<rect x="20" y="509" width="14" height="14" rx="3" fill="#f8e6e0" stroke="#d9a493"/>
+<text x="40" y="520" font-size="12" fill="#5f5e58">A person decides</text>
+<rect x="155.6" y="509" width="14" height="14" rx="3" fill="#efeaf8" stroke="#b9a8e0"/>
+<text x="175.6" y="520" font-size="12" fill="#5f5e58">AI works (on the Jetson)</text>
+<rect x="344.0" y="509" width="14" height="14" rx="3" fill="#e3f2e8" stroke="#94c9a6"/>
+<text x="364.0" y="520" font-size="12" fill="#5f5e58">Server safety step</text>
+<rect x="492.8" y="509" width="14" height="14" rx="3" fill="#eef0f2" stroke="#b5bdc6"/>
+<text x="512.8" y="520" font-size="12" fill="#5f5e58">Goes out to users</text>
+<text x="980" y="520" font-size="12" text-anchor="end" fill="#5f5e58">Nothing goes live without a person saying yes.</text>
+</svg></div>
+</section>
+<!-- ============ END AT A GLANCE ============ -->
 
 <!-- ============ BIG PICTURE ============ -->
 <h2>1. The big picture</h2>
