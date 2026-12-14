@@ -3,438 +3,423 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Automation Server: How It Works</title>
+<title>Automation Server · Meckman Lab</title>
+<meta name="description" content="How Meckman Lab's home automation server turns a teammate's idea into a live app update, with AI doing the work and people making the calls.">
+<meta property="og:title" content="The Automation Server">
+<meta property="og:description" content="From a teammate's idea to a live release, with a person approving every key step.">
+<meta property="og:image" content="https://automationserver.meckman.org/og-image.png">
+<meta property="og:url" content="https://automationserver.meckman.org/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Automation">
 <style>
-  :root {
-    --bg: #f6f5f1; --card: #ffffff; --ink: #1d1d1b; --muted: #5f5e58; --line: #dcd9cf;
-    --ets: #2f6fb3; --ets-soft: #e6eff9;
-    --lim: #b8860b; --lim-soft: #fbf1d9;
-    --srv: #3d8b5a; --srv-soft: #e3f2e8;
-    --human: #a2462f; --human-soft: #f8e6e0;
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink);
-         font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-  main { max-width: 1040px; margin: 0 auto; padding: 40px 22px 64px; }
-  h1 { font-size: 2rem; margin: 0 0 6px; letter-spacing: -0.01em; }
-  h2 { font-size: 1.35rem; margin: 48px 0 6px; }
-  h3 { font-size: 1.05rem; margin: 0 0 6px; }
-  p.lead { color: var(--muted); margin: 0 0 8px; font-size: 1.08rem; }
-  p.sub { color: var(--muted); margin: 0 0 18px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+  :root { --black:#000000; --char:#2A2A2A; --tan:#FFF2CC; --red:#CC0000; --white:#FFFFFF; --gray:#CCCCCC;
+          --tan-line:rgba(255,242,204,0.35); --tan-soft:rgba(255,242,204,0.10); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--black); color: var(--white); line-height: 1.6;
+         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 64px 24px 96px; }
+  a { color: var(--tan); text-decoration: none; border-bottom: 1px solid var(--tan-line); transition: color .2s, border-color .2s; }
+  a:hover { color: var(--red); border-color: var(--red); }
 
-  /* Big picture */
-  .layers { display: grid; gap: 14px; }
-  .layer { border-radius: 12px; padding: 14px 18px; border: 1px solid var(--line); background: var(--card); }
-  .layer .tag { font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 8px; }
-  .box { border-radius: 10px; padding: 10px 12px; border: 1px solid var(--line); background: #fbfaf7; font-size: .95rem; }
-  .box b { display: block; }
-  .box small { color: var(--muted); }
-  .box.ets { background: var(--ets-soft); border-color: #bcd3ec; }
-  .box.lim { background: var(--lim-soft); border-color: #ecd59d; }
-  .box.srv { background: var(--srv-soft); border-color: #b9dcc5; }
-  .box.human { background: var(--human-soft); border-color: #e9c3b7; }
-  .arrow-down { text-align: center; color: var(--muted); font-size: .9rem; margin: -4px 0; }
-  .arrow-down span { display: inline-block; padding: 0 10px; }
+  header { text-align: center; }
+  .eyebrow { color: var(--tan); font-size: .8rem; letter-spacing: .18em; text-transform: uppercase; margin-bottom: 14px; }
+  h1 { font-weight: 300; font-size: clamp(2.1rem, 7vw, 3rem); line-height: 1.15; }
+  .overview { max-width: 620px; margin: 0 auto; font-size: 1.15rem; line-height: 1.7; }
+  .overview .primary { color: var(--white); font-weight: 500; }
+  .overview .secondary { color: var(--gray); margin-top: 8px; }
 
-  /* Pipeline */
-  .pipe { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; margin: 14px 0 4px; }
-  .step { flex: 1 1 0; min-width: 104px; background: var(--card); border: 1px solid var(--line);
-          border-radius: 10px; padding: 10px 12px; position: relative; font-size: .92rem; }
-  .step .n { font-size: .72rem; font-weight: 700; color: var(--muted); letter-spacing: .05em; }
-  .step b { display: block; margin: 2px 0 2px; }
-  .step.human { background: var(--human-soft); border-color: #e9c3b7; }
-  .step.ai { background: #efeaf8; border-color: #d3c8ec; }
-  .step.srv { background: var(--srv-soft); border-color: #b9dcc5; }
-  .step.out { background: #eef0f2; border-color: #cfd4d9; }
-  .join { flex: 0 0 18px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-weight: 700; }
-  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .85rem; color: var(--muted); margin: 6px 0 0; }
-  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; border: 1px solid rgba(0,0,0,.12); }
+  /* Structural accent: tan line with a single red dot between major sections */
+  .divider { position: relative; height: 1px; max-width: 600px; margin: 96px auto; background: rgba(255,242,204,.2); }
+  .divider::after { content: '•'; position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+                     background: var(--black); color: var(--red); padding: 0 8px; font-size: 1.2rem; line-height: 1; }
+  header + .divider { margin: 40px auto 56px; }
 
-  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
-  .proj-ets { border-top: 5px solid var(--ets); }
-  .proj-lim { border-top: 5px solid var(--lim); }
-  ol.flow { margin: 8px 0 0; padding-left: 22px; }
-  ol.flow li { margin: 0 0 8px; }
-  ul.tight { margin: 6px 0 0; padding-left: 20px; }
-  ul.tight li { margin: 0 0 5px; }
+  section > h2 { font-weight: 400; font-size: clamp(1.45rem, 4.5vw, 1.8rem); text-align: center; margin-bottom: 10px; }
+  section > .sub { color: var(--gray); text-align: center; max-width: 640px; margin: 0 auto 32px; }
+  section + section { margin-top: 0; }
 
-  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: .94rem; }
-  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { background: #efede6; font-weight: 600; }
-  tr:last-child td { border-bottom: 0; }
-  td:first-child { font-weight: 600; white-space: nowrap; }
-
-  .guards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
-  .guard { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: .94rem; }
-  .guard b { display: block; margin-bottom: 3px; }
-  footer { margin-top: 48px; color: var(--muted); font-size: .85rem; }
-  @media (max-width: 640px) { .join { flex-basis: 100%; height: 18px; transform: rotate(90deg); } }
-
-  .diagram { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; overflow-x: auto; }
+  /* Panels: charcoal, thin tan border, rounded. Environmental accent: faint schematic grid. */
+  .diagram { border: 1px solid var(--tan-line); border-radius: 14px; padding: 14px; overflow-x: auto;
+             background-color: #050505;
+             background-image: linear-gradient(rgba(255,242,204,.05) 1px, transparent 1px),
+                               linear-gradient(90deg, rgba(255,242,204,.05) 1px, transparent 1px);
+             background-size: 28px 28px; }
   .diagram svg { display: block; width: 100%; min-width: 760px; height: auto; font-family: inherit; }
+  .diagram + h3 { margin-top: 0; }
+  .scroll-hint { display: none; color: var(--gray); font-size: .85rem; text-align: center; margin-top: 10px; }
+  @media (max-width: 800px) { .scroll-hint { display: block; } }
+  .gap { height: 56px; }
+
+  .card { background: var(--char); border: 1px solid var(--tan-line); border-radius: 10px; padding: 24px 26px; }
+  .stack > .card + .card { margin-top: 24px; }
+  .card h3 { font-weight: 600; font-size: 1.15rem; margin-bottom: 4px; }
+  .card .note { color: var(--gray); font-size: .95rem; margin-bottom: 14px; }
+  ol.flow { padding-left: 22px; color: var(--gray); }
+  ol.flow li { margin-bottom: 10px; }
+  ol.flow li::marker { color: var(--tan); }
+  ol.flow b { color: var(--white); font-weight: 600; }
+  code { background: rgba(255,242,204,.08); color: var(--tan); padding: 1px 6px; border-radius: 4px; font-size: .9em; }
+
+  /* Definition list for spec-sheet content: two-column grid */
+  dl.spec { display: grid; grid-template-columns: minmax(150px, 220px) 1fr; background: var(--char);
+            border: 1px solid var(--tan-line); border-radius: 10px; overflow: hidden; }
+  dl.spec dt, dl.spec dd { padding: 16px 20px; border-top: 1px solid rgba(255,242,204,.12); }
+  dl.spec dt:first-of-type, dl.spec dt:first-of-type + dd { border-top: 0; }
+  dl.spec dt { color: var(--tan); font-weight: 600; }
+  dl.spec dd { color: var(--gray); }
+  dl.spec dd b { color: var(--white); font-weight: 500; }
+  @media (max-width: 640px) {
+    dl.spec { grid-template-columns: 1fr; }
+    dl.spec dd { border-top: 0; padding-top: 0; }
+  }
+
+  table.compare { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--char);
+                  border: 1px solid var(--tan-line); border-radius: 10px; overflow: hidden; font-size: .95rem; }
+  .compare th, .compare td { text-align: left; padding: 14px 18px; vertical-align: top; border-top: 1px solid rgba(255,242,204,.12); }
+  .compare tr:first-child th { border-top: 0; }
+  .compare thead th { color: var(--white); font-weight: 600; background: #222; }
+  .compare tbody th { color: var(--tan); font-weight: 600; white-space: nowrap; }
+  .compare td { color: var(--gray); }
+  .table-wrap { overflow-x: auto; }
+
+  .guards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+  .guard { background: var(--char); border: 1px solid var(--tan-line); border-radius: 8px; padding: 18px 20px; color: var(--gray); font-size: .95rem; }
+  .guard b { display: block; color: var(--white); font-weight: 600; margin-bottom: 4px; }
+
+  ul.points { list-style: none; }
+  ul.points li { color: var(--gray); padding: 14px 0; border-top: 1px solid rgba(255,242,204,.12); }
+  ul.points li:first-child { border-top: 0; padding-top: 0; }
+  ul.points li:last-child { padding-bottom: 0; }
+  ul.points b { color: var(--white); font-weight: 600; }
+
+  footer { text-align: center; color: var(--gray); font-size: .85rem; }
+  footer p + p { margin-top: 6px; }
 </style>
 </head>
 <body>
 <main>
 
-<h1>The Automation Server</h1>
-<p class="lead">How a teammate's idea turns into a live app update, with AI doing the work and people making the calls.</p>
-<p class="sub">This covers two team apps: <b>Everything That's Scrum (ETS)</b>, the project tracker, and <b>Limitless Scrum</b>, its sister app for an FRC team. Both rely on one small always-on computer at home.</p>
+<header>
+  <p class="eyebrow">Meckman Lab</p>
+  <h1>The Automation Server</h1>
+</header>
+<div class="divider" aria-hidden="true"></div>
+<div class="overview" style="text-align:center">
+  <p class="primary">How a teammate's idea becomes a live app update, with AI doing the work and people making the calls.</p>
+  <p class="secondary">This covers two team apps: Everything That's Scrum (ETS), the project tracker, and Limitless Scrum, its sister app for an FRC team. Both rely on one small, always-on computer at home.</p>
+</div>
 
+<div class="divider" aria-hidden="true"></div>
+<section>
+  <h2>See what talks to what</h2>
+  <p class="sub">The architecture at a glance. Arrows show which way the work moves.</p>
+  <div class="diagram"><svg viewBox="0 0 1000 560" role="img" aria-label="Architecture: people use two cloud apps; the automation server at home runs the agents, the backup and Remote Control; Claude does the AI work and GitHub stores the code and deploys new versions to the apps."><defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#bdbdbd"/></marker></defs>
+<rect x="20" y="40" width="175" height="400" rx="12" fill="#0d0d0d" stroke="rgba(255,242,204,0.35)"/><text x="36" y="64" font-size="11" font-weight="600" fill="#FFF2CC" text-anchor="start" letter-spacing="1.4">PEOPLE</text>
+<rect x="32" y="80" width="151" height="74" rx="10" fill="rgba(255,242,204,0.10)" stroke="#FFF2CC" stroke-width="1.3"/>
+<text x="44" y="104" font-size="14.5" font-weight="600" fill="#FFFFFF" text-anchor="start">Team members</text>
+<text x="44" y="122" font-size="11.5" font-weight="400" fill="#CCCCCC" text-anchor="start">Use the apps and</text>
+<text x="44" y="138" font-size="11.5" font-weight="400" fill="#CCCCCC" text-anchor="start">send suggestions</text>
+<rect x="32" y="200" width="151" height="74" rx="10" fill="rgba(255,242,204,0.10)" stroke="#FFF2CC" stroke-width="1.3"/>
+<text x="44" y="224" font-size="14.5" font-weight="600" fill="#FFFFFF" text-anchor="start">Approvers</text>
+<text x="44" y="242" font-size="11.5" font-weight="400" fill="#CCCCCC" text-anchor="start">Approve ideas, plans</text>
+<text x="44" y="258" font-size="11.5" font-weight="400" fill="#CCCCCC" text-anchor="start">and releases</text>
+<rect x="32" y="344" width="151" height="74" rx="10" fill="rgba(255,242,204,0.10)" stroke="#FFF2CC" stroke-width="1.3"/>
+<text x="44" y="368" font-size="14.5" font-weight="600" fill="#FFFFFF" text-anchor="start">Me, on my phone</text>
+<text x="44" y="386" font-size="11.5" font-weight="400" fill="#CCCCCC" text-anchor="start">Claude app, from</text>
+<text x="44" y="402" font-size="11.5" font-weight="400" fill="#CCCCCC" text-anchor="start">anywhere</text>
+<rect x="290" y="40" width="220" height="400" rx="12" fill="#0d0d0d" stroke="rgba(255,242,204,0.35)"/><text x="306" y="64" font-size="11" font-weight="600" fill="#FFF2CC" text-anchor="start" letter-spacing="1.4">APPS IN THE CLOUD</text>
+<rect x="304" y="82" width="192" height="96" rx="10" fill="#2A2A2A" stroke="rgba(255,242,204,0.35)" stroke-width="1.3"/>
+<text x="316" y="106" font-size="14.5" font-weight="600" fill="#FFFFFF" text-anchor="start">ETS Project Tracker</text>
+<text x="316" y="124" font-size="11.5" font-weight="400" fill="#CCCCCC" text-anchor="start">Web app on Cloudflare</text>
+<text x="316" y="140" font-size="11.5" font-weight="400" fill="#CCCCCC" text-anchor="start">Supabase: data, sign-in,</text>
+<text x="316" y="156" font-size="11.5" font-weight="400" fill="#CCCCCC" text-anchor="start">files</text>
+<rect x="304" y="222" width="192" height="96" rx="10" fill="#2A2A2A" stroke="rgba(255,242,204,0.35)" stroke-width="1.3"/>
+<text x="316" y="246" font-size="14.5" font-weight="600" fill="#FFFFFF" text-anchor="start">Limitless Scrum</text>
+<text x="316" y="264" font-size="11.5" font-weight="400" fill="#CCCCCC" text-anchor="start">Container on the robotics</text>
+<text x="316" y="280" font-size="11.5" font-weight="400" fill="#CCCCCC" text-anchor="start">team&#x27;s web server</text>
+<text x="316" y="296" font-size="11.5" font-weight="400" fill="#CCCCCC" text-anchor="start">Node + PostgreSQL</text>
+<rect x="560" y="40" width="425" height="400" rx="12" fill="#0d0d0d" stroke="rgba(255,242,204,0.35)"/><text x="576" y="64" font-size="11" font-weight="600" fill="#FFF2CC" text-anchor="start" letter-spacing="1.4">AT HOME</text>
+<rect x="576" y="74" width="248" height="354" rx="12" fill="#2A2A2A" stroke="#FFF2CC" stroke-width="1.2"/>
+<text x="592" y="98" font-size="15" font-weight="600" fill="#FFFFFF" text-anchor="start">Automation server</text>
+<text x="592" y="115" font-size="11.5" font-weight="400" fill="#CCCCCC" text-anchor="start">NVIDIA Jetson Orin NX · Linux</text>
+<rect x="590" y="126" width="220" height="54" rx="10" fill="#1c1c1c" stroke="#5a5a5a" stroke-width="1.3"/>
+<text x="602" y="150" font-size="13" font-weight="600" fill="#FFFFFF" text-anchor="start">ETS suggestion agent</text>
+<text x="602" y="168" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">every 10 min</text>
+<rect x="590" y="194" width="220" height="54" rx="10" fill="#1c1c1c" stroke="#5a5a5a" stroke-width="1.3"/>
+<text x="602" y="218" font-size="13" font-weight="600" fill="#FFFFFF" text-anchor="start">Limitless suggestion agent</text>
+<text x="602" y="236" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">every 10 min</text>
+<rect x="590" y="262" width="220" height="54" rx="10" fill="#1c1c1c" stroke="#5a5a5a" stroke-width="1.3"/>
+<text x="602" y="286" font-size="13" font-weight="600" fill="#FFFFFF" text-anchor="start">ETS nightly backup</text>
+<text x="602" y="304" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">2 AM daily</text>
+<rect x="590" y="330" width="220" height="54" rx="10" fill="#1c1c1c" stroke="#5a5a5a" stroke-width="1.3"/>
+<text x="602" y="354" font-size="13" font-weight="600" fill="#FFFFFF" text-anchor="start">Remote Control</text>
+<text x="602" y="372" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">always on</text>
+<text x="592" y="412" font-size="10.5" font-weight="400" fill="#8f8f8f" text-anchor="start">Services restart after a crash or reboot</text>
+<rect x="850" y="252" width="120" height="74" rx="10" fill="#2A2A2A" stroke="#6a6a6a" stroke-width="1.3"/>
+<text x="862" y="276" font-size="13.5" font-weight="600" fill="#FFFFFF" text-anchor="start">Home NAS</text>
+<text x="862" y="294" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">Backup copies,</text>
+<text x="862" y="310" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">newest 2 kept</text>
+<rect x="304" y="484" width="192" height="64" rx="10" fill="#2A2A2A" stroke="#6a6a6a" stroke-width="1.3"/>
+<text x="316" y="508" font-size="14.5" font-weight="600" fill="#FFFFFF" text-anchor="start">GitHub</text>
+<text x="316" y="526" font-size="11.5" font-weight="400" fill="#CCCCCC" text-anchor="start">Code, history, issues</text>
+<rect x="590" y="484" width="220" height="64" rx="10" fill="#2A2A2A" stroke="#CCCCCC" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="602" y="508" font-size="14.5" font-weight="600" fill="#FFFFFF" text-anchor="start">Claude (AI)</text>
+<text x="602" y="526" font-size="11.5" font-weight="400" fill="#CCCCCC" text-anchor="start">Writes plans, builds changes</text>
+<path d="M200,232 h26 v-14 l26,28 l-26,28 v-14 h-26 z" fill="#1c1c1c" stroke="rgba(255,242,204,0.35)"/>
+<text x="224" y="182" font-size="11" font-weight="500" fill="#CCCCCC" text-anchor="middle">use</text>
+<text x="224" y="197" font-size="11" font-weight="500" fill="#CCCCCC" text-anchor="middle">suggest</text>
+<text x="224" y="212" font-size="11" font-weight="500" fill="#CCCCCC" text-anchor="middle">approve</text>
+<path d="M500,130 L586,153" fill="none" stroke="#000000" stroke-width="7"/><path d="M500,130 L586,153" fill="none" stroke="#bdbdbd" stroke-width="1.8" marker-start="url(#a1)" marker-end="url(#a1)"/>
+<path d="M500,270 L586,221" fill="none" stroke="#000000" stroke-width="7"/><path d="M500,270 L586,221" fill="none" stroke="#bdbdbd" stroke-width="1.8" marker-start="url(#a1)" marker-end="url(#a1)"/>
+<rect x="503" y="180" width="81" height="16" rx="4" fill="#000000"/><text x="543" y="191" font-size="10.5" font-weight="500" fill="#CCCCCC" text-anchor="middle">every 10 min</text>
+<path d="M812,289 L846,289" fill="none" stroke="#000000" stroke-width="7"/><path d="M812,289 L846,289" fill="none" stroke="#bdbdbd" stroke-width="1.8" marker-end="url(#a1)"/>
+<path d="M187,392 C330,430 470,420 586,357" fill="none" stroke="#000000" stroke-width="7"/><path d="M187,392 C330,430 470,420 586,357" fill="none" stroke="#bdbdbd" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#a1)"/>
+<rect x="348" y="410" width="104" height="16" rx="4" fill="#000000"/><text x="400" y="421" font-size="10.5" font-weight="500" fill="#CCCCCC" text-anchor="middle">Claude phone app</text>
+<path d="M700,432 L700,480" fill="none" stroke="#bdbdbd" stroke-width="1.8" marker-start="url(#a1)" marker-end="url(#a1)"/>
+<path d="M590,440 C560,470 530,500 500,512" fill="none" stroke="#000000" stroke-width="7"/><path d="M590,440 C560,470 530,500 500,512" fill="none" stroke="#bdbdbd" stroke-width="1.8" marker-end="url(#a1)"/>
+<rect x="514" y="456" width="63" height="16" rx="4" fill="#000000"/><text x="545" y="467" font-size="10.5" font-weight="500" fill="#CCCCCC" text-anchor="middle">push code</text>
+<path d="M300,516 H272 V132 H300" fill="none" stroke="#000000" stroke-width="7"/><path d="M300,516 H272 V132 H300" fill="none" stroke="#bdbdbd" stroke-width="1.8" marker-end="url(#a1)"/>
+<path d="M272,272 H300" fill="none" stroke="#bdbdbd" stroke-width="1.8" marker-end="url(#a1)"/>
+<text x="266" y="372" font-size="11" font-weight="500" fill="#CCCCCC" text-anchor="start" transform="rotate(-90 266 372)">deploys new versions</text></svg></div>
+  <p class="scroll-hint">Swipe sideways to see the whole diagram.</p>
 
-<!-- ============ AT A GLANCE (generated diagrams) ============ -->
-<section class="glance">
-  <h2 style="margin-top:32px">At a glance: the architecture</h2>
-  <p class="sub">What talks to what. Arrows show which way the work moves.</p>
-  <div class="diagram"><svg viewBox="0 0 1000 560" role="img" aria-label="Architecture: people use two cloud apps; the automation server at home runs the agents, backup and Remote Control; Claude does the AI work and GitHub stores the code and deploys new versions to the apps." font-family="inherit"><defs>
-  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-    <path d="M0,0 L10,5 L0,10 z" fill="#8a877d"/></marker>
-</defs>
-<rect x="20" y="40" width="175" height="400" rx="14" fill="#fbfaf7" stroke="#dcd9cf"/><text x="36" y="64" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#5f5e58">PEOPLE</text>
-<rect x="32" y="80" width="151" height="74" rx="10" fill="#f8e6e0" stroke="#d9a493"/>
-<text x="44" y="104" font-size="15" font-weight="700" fill="#1d1d1b">Team members</text>
-<text x="44" y="122" font-size="12" fill="#5f5e58">Use the apps and</text>
-<text x="44" y="138" font-size="12" fill="#5f5e58">send suggestions</text>
-<rect x="32" y="200" width="151" height="74" rx="10" fill="#f8e6e0" stroke="#d9a493"/>
-<text x="44" y="224" font-size="15" font-weight="700" fill="#1d1d1b">Approvers</text>
-<text x="44" y="242" font-size="12" fill="#5f5e58">Approve ideas, plans</text>
-<text x="44" y="258" font-size="12" fill="#5f5e58">and releases</text>
-<rect x="32" y="344" width="151" height="74" rx="10" fill="#f8e6e0" stroke="#d9a493"/>
-<text x="44" y="368" font-size="15" font-weight="700" fill="#1d1d1b">Me, on my phone</text>
-<text x="44" y="386" font-size="12" fill="#5f5e58">Claude app, from</text>
-<text x="44" y="402" font-size="12" fill="#5f5e58">anywhere</text>
-<rect x="290" y="40" width="220" height="400" rx="14" fill="#fbfaf7" stroke="#dcd9cf"/><text x="306" y="64" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#5f5e58">APPS IN THE CLOUD</text>
-<rect x="304" y="82" width="192" height="96" rx="10" fill="#e6eff9" stroke="#8db3dd"/>
-<text x="316" y="106" font-size="15" font-weight="700" fill="#1d1d1b">ETS Project Tracker</text>
-<text x="316" y="124" font-size="12" fill="#5f5e58">Web app on Cloudflare</text>
-<text x="316" y="140" font-size="12" fill="#5f5e58">Supabase: data, sign-in,</text>
-<text x="316" y="156" font-size="12" fill="#5f5e58">files</text>
-<rect x="304" y="222" width="192" height="96" rx="10" fill="#fbf1d9" stroke="#e0bd66"/>
-<text x="316" y="246" font-size="15" font-weight="700" fill="#1d1d1b">Limitless Scrum</text>
-<text x="316" y="264" font-size="12" fill="#5f5e58">Container on the robotics</text>
-<text x="316" y="280" font-size="12" fill="#5f5e58">team&#x27;s web server</text>
-<text x="316" y="296" font-size="12" fill="#5f5e58">Node + PostgreSQL</text>
-<rect x="560" y="40" width="425" height="400" rx="14" fill="#fbfaf7" stroke="#dcd9cf"/><text x="576" y="64" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#5f5e58">AT HOME</text>
-<rect x="576" y="74" width="248" height="354" rx="12" fill="#f2f9f4" stroke="#94c9a6" stroke-width="1.5"/>
-<text x="592" y="98" font-size="15" font-weight="700" fill="#1d1d1b">Automation server</text>
-<text x="592" y="115" font-size="12" fill="#5f5e58">NVIDIA Jetson Orin NX · Linux</text>
-<rect x="590" y="126" width="220" height="54" rx="10" fill="#e3f2e8" stroke="#94c9a6"/>
-<text x="602" y="150" font-size="13.5" font-weight="700" fill="#1d1d1b">ETS suggestion agent</text>
-<text x="602" y="168" font-size="11.5" fill="#5f5e58">every 10 min</text>
-<rect x="590" y="194" width="220" height="54" rx="10" fill="#e3f2e8" stroke="#94c9a6"/>
-<text x="602" y="218" font-size="13.5" font-weight="700" fill="#1d1d1b">Limitless suggestion agent</text>
-<text x="602" y="236" font-size="11.5" fill="#5f5e58">every 10 min</text>
-<rect x="590" y="262" width="220" height="54" rx="10" fill="#e3f2e8" stroke="#94c9a6"/>
-<text x="602" y="286" font-size="13.5" font-weight="700" fill="#1d1d1b">ETS nightly backup</text>
-<text x="602" y="304" font-size="11.5" fill="#5f5e58">2 AM daily</text>
-<rect x="590" y="330" width="220" height="54" rx="10" fill="#e3f2e8" stroke="#94c9a6"/>
-<text x="602" y="354" font-size="13.5" font-weight="700" fill="#1d1d1b">Remote Control</text>
-<text x="602" y="372" font-size="11.5" fill="#5f5e58">always on</text>
-<text x="592" y="412" font-size="11" fill="#5f5e58">Services restart after a crash or reboot</text>
-<rect x="850" y="252" width="120" height="74" rx="10" fill="#eef0f2" stroke="#b5bdc6"/>
-<text x="862" y="276" font-size="14" font-weight="700" fill="#1d1d1b">Home NAS</text>
-<text x="862" y="294" font-size="11.5" fill="#5f5e58">Backup copies,</text>
-<text x="862" y="310" font-size="11.5" fill="#5f5e58">newest 2 kept</text>
-<rect x="304" y="484" width="192" height="64" rx="10" fill="#eef0f2" stroke="#b5bdc6"/>
-<text x="316" y="508" font-size="15" font-weight="700" fill="#1d1d1b">GitHub</text>
-<text x="316" y="526" font-size="12" fill="#5f5e58">Code, history, issues</text>
-<rect x="590" y="484" width="220" height="64" rx="10" fill="#efeaf8" stroke="#b9a8e0"/>
-<text x="602" y="508" font-size="15" font-weight="700" fill="#1d1d1b">Claude (AI)</text>
-<text x="602" y="526" font-size="12" fill="#5f5e58">Writes plans, builds changes</text>
-<path d="M200,232 h26 v-14 l26,28 l-26,28 v-14 h-26 z" fill="#ece9e1" stroke="#dcd9cf"/>
-<text x="224" y="184" font-size="11" font-weight="600" text-anchor="middle" fill="#5f5e58">use</text>
-<text x="224" y="199" font-size="11" font-weight="600" text-anchor="middle" fill="#5f5e58">suggest</text>
-<text x="224" y="214" font-size="11" font-weight="600" text-anchor="middle" fill="#5f5e58">approve</text>
-<path d="M500,130 L586,153" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M500,130 L586,153" fill="none" stroke="#8a877d" stroke-width="2" marker-start="url(#ah)" marker-end="url(#ah)"/>
-<path d="M500,270 L586,221" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M500,270 L586,221" fill="none" stroke="#8a877d" stroke-width="2" marker-start="url(#ah)" marker-end="url(#ah)"/>
-<rect x="503" y="180" width="81" height="16" rx="4" fill="#ffffff" opacity="0.92"/><text x="543" y="192" font-size="10.5" font-weight="600" text-anchor="middle" fill="#5f5e58">every 10 min</text>
-<path d="M812,289 L846,289" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M812,289 L846,289" fill="none" stroke="#8a877d" stroke-width="2" marker-end="url(#ah)"/>
-<path d="M187,392 C330,430 470,420 586,357" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M187,392 C330,430 470,420 586,357" fill="none" stroke="#8a877d" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ah)"/>
-<rect x="348" y="410" width="104" height="16" rx="4" fill="#ffffff" opacity="0.92"/><text x="400" y="422" font-size="10.5" font-weight="600" text-anchor="middle" fill="#5f5e58">Claude phone app</text>
-<path d="M700,432 L700,480" fill="none" stroke="#8a877d" stroke-width="2" marker-start="url(#ah)" marker-end="url(#ah)"/>
-<path d="M590,440 C560,470 530,500 500,512" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M590,440 C560,470 530,500 500,512" fill="none" stroke="#8a877d" stroke-width="2" marker-end="url(#ah)"/>
-<rect x="514" y="456" width="63" height="16" rx="4" fill="#ffffff" opacity="0.92"/><text x="545" y="468" font-size="10.5" font-weight="600" text-anchor="middle" fill="#5f5e58">push code</text>
-<path d="M300,516 H272 V132 H300" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M300,516 H272 V132 H300" fill="none" stroke="#8a877d" stroke-width="2" marker-end="url(#ah)"/>
-<path d="M272,272 H300" fill="none" stroke="#8a877d" stroke-width="2" marker-end="url(#ah)"/>
-<text x="266" y="372" font-size="11" font-weight="600" fill="#5f5e58" transform="rotate(-90 266 372)">deploys new versions</text>
-</svg></div>
-
-  <h2>At a glance: from idea to release</h2>
-  <p class="sub">The same loop for both apps. They differ in where people review and how a release reaches users.</p>
-  <div class="diagram"><svg viewBox="0 0 1000 534" role="img" aria-label="Workflow: for both apps a suggestion is approved, Claude writes a plan, a person approves it, Claude builds it with checks, and it ships. Nightly, the ETS database is backed up to the home NAS." font-family="inherit"><defs>
-  <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-    <path d="M0,0 L10,5 L0,10 z" fill="#8a877d"/></marker>
-</defs>
-<rect x="6" y="36" width="988" height="162" rx="14" fill="#e6eff9" opacity="0.55"/>
-<rect x="6" y="36" width="6" height="162" rx="3" fill="#2f6fb3"/>
-<text x="24" y="58" font-size="14" font-weight="700" fill="#2f6fb3">ETS Project Tracker: reviews on GitHub, a push goes live</text>
-<rect x="20" y="70" width="122" height="94" rx="10" fill="#f8e6e0" stroke="#d9a493"/>
-<text x="30" y="87" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">1 · ETS APP</text>
-<text x="30" y="106" font-size="13.5" font-weight="700" fill="#1d1d1b">Suggest</text>
-<text x="30" y="124" font-size="11" fill="#5f5e58">A teammate sends</text>
-<text x="30" y="138" font-size="11" fill="#5f5e58">an idea</text>
-<rect x="160" y="70" width="122" height="94" rx="10" fill="#f8e6e0" stroke="#d9a493"/>
-<text x="170" y="87" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">2 · ETS APP</text>
-<text x="170" y="106" font-size="13.5" font-weight="700" fill="#1d1d1b">Approve idea</text>
-<text x="170" y="124" font-size="11" fill="#5f5e58">A reviewer</text>
-<text x="170" y="138" font-size="11" fill="#5f5e58">approves it</text>
-<path d="M144,117.0 L157,117.0" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
-<rect x="300" y="70" width="122" height="94" rx="10" fill="#efeaf8" stroke="#b9a8e0"/>
-<text x="310" y="87" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">3 · JETSON + AI</text>
-<text x="310" y="106" font-size="13.5" font-weight="700" fill="#1d1d1b">AI proposal</text>
-<text x="310" y="124" font-size="11" fill="#5f5e58">Claude reads code,</text>
-<text x="310" y="138" font-size="11" fill="#5f5e58">opens an issue</text>
-<path d="M284,117.0 L297,117.0" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
-<rect x="440" y="70" width="122" height="94" rx="10" fill="#f8e6e0" stroke="#d9a493"/>
-<text x="450" y="87" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">4 · GITHUB</text>
-<text x="450" y="106" font-size="13.5" font-weight="700" fill="#1d1d1b">/approve</text>
-<text x="450" y="124" font-size="11" fill="#5f5e58">Or comment to ask</text>
-<text x="450" y="138" font-size="11" fill="#5f5e58">for changes</text>
-<path d="M424,117.0 L437,117.0" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
-<rect x="580" y="70" width="122" height="94" rx="10" fill="#efeaf8" stroke="#b9a8e0"/>
-<text x="590" y="87" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">5 · JETSON + AI</text>
-<text x="590" y="106" font-size="13.5" font-weight="700" fill="#1d1d1b">Build + check</text>
-<text x="590" y="124" font-size="11" fill="#5f5e58">Makes the change;</text>
-<text x="590" y="138" font-size="11" fill="#5f5e58">build must pass</text>
-<path d="M564,117.0 L577,117.0" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
-<rect x="720" y="70" width="122" height="94" rx="10" fill="#e3f2e8" stroke="#94c9a6"/>
-<text x="730" y="87" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">6 · JETSON</text>
-<text x="730" y="106" font-size="13.5" font-weight="700" fill="#1d1d1b">Safe DB change</text>
-<text x="730" y="124" font-size="11" fill="#5f5e58">If needed: backup,</text>
-<text x="730" y="138" font-size="11" fill="#5f5e58">test, auto-undo</text>
-<path d="M704,117.0 L717,117.0" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
-<rect x="860" y="70" width="122" height="94" rx="10" fill="#eef0f2" stroke="#b5bdc6"/>
-<text x="870" y="87" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">7 · CLOUDFLARE</text>
-<text x="870" y="106" font-size="13.5" font-weight="700" fill="#1d1d1b">Live</text>
-<text x="870" y="124" font-size="11" fill="#5f5e58">Push to main</text>
-<text x="870" y="138" font-size="11" fill="#5f5e58">deploys the app</text>
-<path d="M844,117.0 L857,117.0" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
-<rect x="6" y="216" width="988" height="162" rx="14" fill="#fbf1d9" opacity="0.55"/>
-<rect x="6" y="216" width="6" height="162" rx="3" fill="#b8860b"/>
-<text x="24" y="238" font-size="14" font-weight="700" fill="#b8860b">Limitless Scrum: reviews in the app, preview first</text>
-<rect x="20" y="250" width="122" height="94" rx="10" fill="#f8e6e0" stroke="#d9a493"/>
-<text x="30" y="267" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">1 · LIMITLESS APP</text>
-<text x="30" y="286" font-size="13.5" font-weight="700" fill="#1d1d1b">Suggest</text>
-<text x="30" y="304" font-size="11" fill="#5f5e58">A teammate sends</text>
-<text x="30" y="318" font-size="11" fill="#5f5e58">an idea</text>
-<rect x="160" y="250" width="122" height="94" rx="10" fill="#f8e6e0" stroke="#d9a493"/>
-<text x="170" y="267" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">2 · LIMITLESS APP</text>
-<text x="170" y="286" font-size="13.5" font-weight="700" fill="#1d1d1b">Approve idea</text>
-<text x="170" y="304" font-size="11" fill="#5f5e58">A reviewer</text>
-<text x="170" y="318" font-size="11" fill="#5f5e58">approves it</text>
-<path d="M144,297.0 L157,297.0" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
-<rect x="300" y="250" width="122" height="94" rx="10" fill="#efeaf8" stroke="#b9a8e0"/>
-<text x="310" y="267" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">3 · JETSON + AI</text>
-<text x="310" y="286" font-size="13.5" font-weight="700" fill="#1d1d1b">AI plan</text>
-<text x="310" y="304" font-size="11" fill="#5f5e58">Plan appears in</text>
-<text x="310" y="318" font-size="11" fill="#5f5e58">the app</text>
-<path d="M284,297.0 L297,297.0" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
-<rect x="440" y="250" width="122" height="94" rx="10" fill="#f8e6e0" stroke="#d9a493"/>
-<text x="450" y="267" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">4 · LIMITLESS APP</text>
-<text x="450" y="286" font-size="13.5" font-weight="700" fill="#1d1d1b">Approve plan</text>
-<text x="450" y="304" font-size="11" fill="#5f5e58">Or request changes</text>
-<text x="450" y="318" font-size="11" fill="#5f5e58">or reject</text>
-<path d="M424,297.0 L437,297.0" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
-<rect x="580" y="250" width="122" height="94" rx="10" fill="#efeaf8" stroke="#b9a8e0"/>
-<text x="590" y="267" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">5 · JETSON + AI</text>
-<text x="590" y="286" font-size="13.5" font-weight="700" fill="#1d1d1b">Sandbox build</text>
-<text x="590" y="304" font-size="11" fill="#5f5e58">Build and tests</text>
-<text x="590" y="318" font-size="11" fill="#5f5e58">can&#x27;t see secrets</text>
-<path d="M564,297.0 L577,297.0" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
-<rect x="720" y="250" width="122" height="94" rx="10" fill="#eef0f2" stroke="#b5bdc6"/>
-<text x="730" y="267" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">6 · TEAM SERVER</text>
-<text x="730" y="286" font-size="13.5" font-weight="700" fill="#1d1d1b">Preview</text>
-<text x="730" y="304" font-size="11" fill="#5f5e58">New version on</text>
-<text x="730" y="318" font-size="11" fill="#5f5e58">the preview site</text>
-<path d="M704,297.0 L717,297.0" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
-<rect x="860" y="250" width="122" height="94" rx="10" fill="#f8e6e0" stroke="#d9a493"/>
-<text x="870" y="267" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#5f5e58">7 · LIMITLESS APP</text>
-<text x="870" y="286" font-size="13.5" font-weight="700" fill="#1d1d1b">Go live</text>
-<text x="870" y="304" font-size="11" fill="#5f5e58">Approver presses it;</text>
-<text x="870" y="318" font-size="11" fill="#5f5e58">What&#x27;s New popup</text>
-<path d="M844,297.0 L857,297.0" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
-<path d="M501.0,164 C501.0,186 361.0,186 361.0,167" fill="none" stroke="#8a877d" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ah2)"/>
-<text x="431.0" y="192" font-size="10.5" text-anchor="middle" fill="#5f5e58">changes requested → AI rewrites</text>
-<path d="M501.0,344 C501.0,366 361.0,366 361.0,347" fill="none" stroke="#8a877d" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ah2)"/>
-<text x="431.0" y="372" font-size="10.5" text-anchor="middle" fill="#5f5e58">changes requested → AI rewrites</text>
-<rect x="6" y="396" width="988" height="92" rx="14" fill="#e3f2e8" opacity="0.55"/>
-<rect x="6" y="396" width="6" height="92" rx="3" fill="#3d8b5a"/>
-<text x="24" y="418" font-size="14" font-weight="700" fill="#3d8b5a">Every night at 2 AM: ETS backup</text>
-<rect x="20" y="430" width="176" height="46" rx="9" fill="#ffffff" stroke="#94c9a6"/>
-<text x="30" y="449" font-size="13" font-weight="700" fill="#1d1d1b">ETS database</text>
-<text x="30" y="466" font-size="11" fill="#5f5e58">tables, accounts, files</text>
-<rect x="218" y="430" width="176" height="46" rx="9" fill="#ffffff" stroke="#94c9a6"/>
-<text x="228" y="449" font-size="13" font-weight="700" fill="#1d1d1b">Full backup</text>
-<text x="228" y="466" font-size="11" fill="#5f5e58">on the Jetson</text>
-<path d="M198,453 L215,453" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
-<rect x="416" y="430" width="176" height="46" rx="9" fill="#ffffff" stroke="#94c9a6"/>
-<text x="426" y="449" font-size="13" font-weight="700" fill="#1d1d1b">Copy to NAS</text>
-<text x="426" y="466" font-size="11" fill="#5f5e58">over the home network</text>
-<path d="M396,453 L413,453" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
-<rect x="614" y="430" width="176" height="46" rx="9" fill="#ffffff" stroke="#94c9a6"/>
-<text x="624" y="449" font-size="13" font-weight="700" fill="#1d1d1b">Verify</text>
-<text x="624" y="466" font-size="11" fill="#5f5e58">checksum every file</text>
-<path d="M594,453 L611,453" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
-<rect x="812" y="430" width="176" height="46" rx="9" fill="#ffffff" stroke="#94c9a6"/>
-<text x="822" y="449" font-size="13" font-weight="700" fill="#1d1d1b">Rotate</text>
-<text x="822" y="466" font-size="11" fill="#5f5e58">keep the newest 2</text>
-<path d="M792,453 L809,453" stroke="#8a877d" stroke-width="2" marker-end="url(#ah2)"/>
-<rect x="20" y="509" width="14" height="14" rx="3" fill="#f8e6e0" stroke="#d9a493"/>
-<text x="40" y="520" font-size="12" fill="#5f5e58">A person decides</text>
-<rect x="155.6" y="509" width="14" height="14" rx="3" fill="#efeaf8" stroke="#b9a8e0"/>
-<text x="175.6" y="520" font-size="12" fill="#5f5e58">AI works (on the Jetson)</text>
-<rect x="344.0" y="509" width="14" height="14" rx="3" fill="#e3f2e8" stroke="#94c9a6"/>
-<text x="364.0" y="520" font-size="12" fill="#5f5e58">Server safety step</text>
-<rect x="492.8" y="509" width="14" height="14" rx="3" fill="#eef0f2" stroke="#b5bdc6"/>
-<text x="512.8" y="520" font-size="12" fill="#5f5e58">Goes out to users</text>
-<text x="980" y="520" font-size="12" text-anchor="end" fill="#5f5e58">Nothing goes live without a person saying yes.</text>
-</svg></div>
+  <div class="gap"></div>
+  <h2 style="text-align:center;font-weight:400;font-size:clamp(1.45rem,4.5vw,1.8rem);margin-bottom:10px">Follow an idea to release</h2>
+  <p class="sub">Both apps use the same loop. They differ in where people review and how a release reaches users.</p>
+  <div class="diagram"><svg viewBox="0 0 1000 536" role="img" aria-label="Workflow: for both apps a suggestion is approved, Claude writes a plan, a person approves it, Claude builds it with checks, and it goes live. Every night the ETS database is backed up to the home NAS."><defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#bdbdbd"/></marker></defs>
+<rect x="6" y="36" width="988" height="162" rx="12" fill="#0d0d0d" stroke="rgba(255,242,204,0.35)"/>
+<text x="24" y="58" font-size="13.5" font-weight="600" fill="#FFF2CC" text-anchor="start">ETS Project Tracker: reviews on GitHub, a push goes live</text>
+<rect x="20" y="70" width="122" height="94" rx="10" fill="rgba(255,242,204,0.10)" stroke="#FFF2CC" stroke-width="1.3"/>
+<text x="30" y="87" font-size="9.5" font-weight="600" fill="#8f8f8f" text-anchor="start" letter-spacing="0.8">1 · ETS APP</text>
+<text x="30" y="106" font-size="13.5" font-weight="600" fill="#FFFFFF" text-anchor="start">Suggest</text>
+<text x="30" y="124" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">A teammate sends</text>
+<text x="30" y="138" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">an idea</text>
+<rect x="160" y="70" width="122" height="94" rx="10" fill="rgba(255,242,204,0.10)" stroke="#FFF2CC" stroke-width="1.3"/>
+<text x="170" y="87" font-size="9.5" font-weight="600" fill="#8f8f8f" text-anchor="start" letter-spacing="0.8">2 · ETS APP</text>
+<text x="170" y="106" font-size="13.5" font-weight="600" fill="#FFFFFF" text-anchor="start">Approve idea</text>
+<text x="170" y="124" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">A reviewer</text>
+<text x="170" y="138" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">approves it</text>
+<path d="M144,117.0 L157,117.0" stroke="#bdbdbd" stroke-width="1.8" marker-end="url(#a2)"/>
+<rect x="300" y="70" width="122" height="94" rx="10" fill="#2A2A2A" stroke="#CCCCCC" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="310" y="87" font-size="9.5" font-weight="600" fill="#8f8f8f" text-anchor="start" letter-spacing="0.8">3 · JETSON + AI</text>
+<text x="310" y="106" font-size="13.5" font-weight="600" fill="#FFFFFF" text-anchor="start">AI proposal</text>
+<text x="310" y="124" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">Claude reads code,</text>
+<text x="310" y="138" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">opens an issue</text>
+<path d="M284,117.0 L297,117.0" stroke="#bdbdbd" stroke-width="1.8" marker-end="url(#a2)"/>
+<rect x="440" y="70" width="122" height="94" rx="10" fill="rgba(255,242,204,0.10)" stroke="#FFF2CC" stroke-width="1.3"/>
+<text x="450" y="87" font-size="9.5" font-weight="600" fill="#8f8f8f" text-anchor="start" letter-spacing="0.8">4 · GITHUB</text>
+<text x="450" y="106" font-size="13.5" font-weight="600" fill="#FFFFFF" text-anchor="start">/approve</text>
+<text x="450" y="124" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">Or comment to ask</text>
+<text x="450" y="138" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">for changes</text>
+<path d="M424,117.0 L437,117.0" stroke="#bdbdbd" stroke-width="1.8" marker-end="url(#a2)"/>
+<rect x="580" y="70" width="122" height="94" rx="10" fill="#2A2A2A" stroke="#CCCCCC" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="590" y="87" font-size="9.5" font-weight="600" fill="#8f8f8f" text-anchor="start" letter-spacing="0.8">5 · JETSON + AI</text>
+<text x="590" y="106" font-size="13.5" font-weight="600" fill="#FFFFFF" text-anchor="start">Build + check</text>
+<text x="590" y="124" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">Makes the change;</text>
+<text x="590" y="138" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">build must pass</text>
+<path d="M564,117.0 L577,117.0" stroke="#bdbdbd" stroke-width="1.8" marker-end="url(#a2)"/>
+<rect x="720" y="70" width="122" height="94" rx="10" fill="#2A2A2A" stroke="#6a6a6a" stroke-width="1.3"/>
+<text x="730" y="87" font-size="9.5" font-weight="600" fill="#8f8f8f" text-anchor="start" letter-spacing="0.8">6 · JETSON</text>
+<text x="730" y="106" font-size="13.5" font-weight="600" fill="#FFFFFF" text-anchor="start">Safe DB change</text>
+<text x="730" y="124" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">If needed: backup,</text>
+<text x="730" y="138" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">test, auto-undo</text>
+<path d="M704,117.0 L717,117.0" stroke="#bdbdbd" stroke-width="1.8" marker-end="url(#a2)"/>
+<rect x="860" y="70" width="122" height="94" rx="10" fill="#2A2A2A" stroke="#CC0000" stroke-width="1.3"/>
+<text x="870" y="87" font-size="9.5" font-weight="600" fill="#8f8f8f" text-anchor="start" letter-spacing="0.8">7 · CLOUDFLARE</text>
+<text x="870" y="106" font-size="13.5" font-weight="600" fill="#FFFFFF" text-anchor="start">Live</text>
+<text x="870" y="124" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">Push to main</text>
+<text x="870" y="138" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">deploys the app</text>
+<path d="M844,117.0 L857,117.0" stroke="#bdbdbd" stroke-width="1.8" marker-end="url(#a2)"/>
+<path d="M501.0,164 C501.0,186 361.0,186 361.0,167" fill="none" stroke="#bdbdbd" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a2)"/>
+<text x="431.0" y="192" font-size="10.5" font-weight="400" fill="#CCCCCC" text-anchor="middle">changes requested → AI rewrites</text>
+<rect x="6" y="216" width="988" height="162" rx="12" fill="#0d0d0d" stroke="rgba(255,242,204,0.35)"/>
+<text x="24" y="238" font-size="13.5" font-weight="600" fill="#FFF2CC" text-anchor="start">Limitless Scrum: reviews in the app, preview first</text>
+<rect x="20" y="250" width="122" height="94" rx="10" fill="rgba(255,242,204,0.10)" stroke="#FFF2CC" stroke-width="1.3"/>
+<text x="30" y="267" font-size="9.5" font-weight="600" fill="#8f8f8f" text-anchor="start" letter-spacing="0.8">1 · LIMITLESS APP</text>
+<text x="30" y="286" font-size="13.5" font-weight="600" fill="#FFFFFF" text-anchor="start">Suggest</text>
+<text x="30" y="304" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">A teammate sends</text>
+<text x="30" y="318" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">an idea</text>
+<rect x="160" y="250" width="122" height="94" rx="10" fill="rgba(255,242,204,0.10)" stroke="#FFF2CC" stroke-width="1.3"/>
+<text x="170" y="267" font-size="9.5" font-weight="600" fill="#8f8f8f" text-anchor="start" letter-spacing="0.8">2 · LIMITLESS APP</text>
+<text x="170" y="286" font-size="13.5" font-weight="600" fill="#FFFFFF" text-anchor="start">Approve idea</text>
+<text x="170" y="304" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">A reviewer</text>
+<text x="170" y="318" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">approves it</text>
+<path d="M144,297.0 L157,297.0" stroke="#bdbdbd" stroke-width="1.8" marker-end="url(#a2)"/>
+<rect x="300" y="250" width="122" height="94" rx="10" fill="#2A2A2A" stroke="#CCCCCC" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="310" y="267" font-size="9.5" font-weight="600" fill="#8f8f8f" text-anchor="start" letter-spacing="0.8">3 · JETSON + AI</text>
+<text x="310" y="286" font-size="13.5" font-weight="600" fill="#FFFFFF" text-anchor="start">AI plan</text>
+<text x="310" y="304" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">Plan appears in</text>
+<text x="310" y="318" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">the app</text>
+<path d="M284,297.0 L297,297.0" stroke="#bdbdbd" stroke-width="1.8" marker-end="url(#a2)"/>
+<rect x="440" y="250" width="122" height="94" rx="10" fill="rgba(255,242,204,0.10)" stroke="#FFF2CC" stroke-width="1.3"/>
+<text x="450" y="267" font-size="9.5" font-weight="600" fill="#8f8f8f" text-anchor="start" letter-spacing="0.8">4 · LIMITLESS APP</text>
+<text x="450" y="286" font-size="13.5" font-weight="600" fill="#FFFFFF" text-anchor="start">Approve plan</text>
+<text x="450" y="304" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">Or request changes</text>
+<text x="450" y="318" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">or reject</text>
+<path d="M424,297.0 L437,297.0" stroke="#bdbdbd" stroke-width="1.8" marker-end="url(#a2)"/>
+<rect x="580" y="250" width="122" height="94" rx="10" fill="#2A2A2A" stroke="#CCCCCC" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="590" y="267" font-size="9.5" font-weight="600" fill="#8f8f8f" text-anchor="start" letter-spacing="0.8">5 · JETSON + AI</text>
+<text x="590" y="286" font-size="13.5" font-weight="600" fill="#FFFFFF" text-anchor="start">Sandbox build</text>
+<text x="590" y="304" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">Build and tests</text>
+<text x="590" y="318" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">can&#x27;t see secrets</text>
+<path d="M564,297.0 L577,297.0" stroke="#bdbdbd" stroke-width="1.8" marker-end="url(#a2)"/>
+<rect x="720" y="250" width="122" height="94" rx="10" fill="#2A2A2A" stroke="#6a6a6a" stroke-width="1.3"/>
+<text x="730" y="267" font-size="9.5" font-weight="600" fill="#8f8f8f" text-anchor="start" letter-spacing="0.8">6 · TEAM SERVER</text>
+<text x="730" y="286" font-size="13.5" font-weight="600" fill="#FFFFFF" text-anchor="start">Preview</text>
+<text x="730" y="304" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">New version on</text>
+<text x="730" y="318" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">the preview site</text>
+<path d="M704,297.0 L717,297.0" stroke="#bdbdbd" stroke-width="1.8" marker-end="url(#a2)"/>
+<rect x="860" y="250" width="122" height="94" rx="10" fill="#2A2A2A" stroke="#CC0000" stroke-width="1.3"/>
+<text x="870" y="267" font-size="9.5" font-weight="600" fill="#8f8f8f" text-anchor="start" letter-spacing="0.8">7 · LIMITLESS APP</text>
+<text x="870" y="286" font-size="13.5" font-weight="600" fill="#FFFFFF" text-anchor="start">Go live</text>
+<text x="870" y="304" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">Approver presses it;</text>
+<text x="870" y="318" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">What&#x27;s New popup</text>
+<path d="M844,297.0 L857,297.0" stroke="#bdbdbd" stroke-width="1.8" marker-end="url(#a2)"/>
+<path d="M501.0,344 C501.0,366 361.0,366 361.0,347" fill="none" stroke="#bdbdbd" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a2)"/>
+<text x="431.0" y="372" font-size="10.5" font-weight="400" fill="#CCCCCC" text-anchor="middle">changes requested → AI rewrites</text>
+<rect x="6" y="396" width="988" height="92" rx="12" fill="#0d0d0d" stroke="rgba(255,242,204,0.35)"/>
+<text x="24" y="418" font-size="13.5" font-weight="600" fill="#FFF2CC" text-anchor="start">Every night at 2 AM: ETS backup</text>
+<rect x="20" y="430" width="176" height="46" rx="9" fill="#2A2A2A" stroke="#6a6a6a" stroke-width="1.3"/>
+<text x="30" y="449" font-size="13" font-weight="600" fill="#FFFFFF" text-anchor="start">ETS database</text>
+<text x="30" y="466" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">tables, accounts, files</text>
+<rect x="218" y="430" width="176" height="46" rx="9" fill="#2A2A2A" stroke="#6a6a6a" stroke-width="1.3"/>
+<text x="228" y="449" font-size="13" font-weight="600" fill="#FFFFFF" text-anchor="start">Full backup</text>
+<text x="228" y="466" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">on the Jetson</text>
+<path d="M198,453 L215,453" stroke="#bdbdbd" stroke-width="1.8" marker-end="url(#a2)"/>
+<rect x="416" y="430" width="176" height="46" rx="9" fill="#2A2A2A" stroke="#6a6a6a" stroke-width="1.3"/>
+<text x="426" y="449" font-size="13" font-weight="600" fill="#FFFFFF" text-anchor="start">Copy to NAS</text>
+<text x="426" y="466" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">over the home network</text>
+<path d="M396,453 L413,453" stroke="#bdbdbd" stroke-width="1.8" marker-end="url(#a2)"/>
+<rect x="614" y="430" width="176" height="46" rx="9" fill="#2A2A2A" stroke="#6a6a6a" stroke-width="1.3"/>
+<text x="624" y="449" font-size="13" font-weight="600" fill="#FFFFFF" text-anchor="start">Verify</text>
+<text x="624" y="466" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">checksum every file</text>
+<path d="M594,453 L611,453" stroke="#bdbdbd" stroke-width="1.8" marker-end="url(#a2)"/>
+<rect x="812" y="430" width="176" height="46" rx="9" fill="#2A2A2A" stroke="#6a6a6a" stroke-width="1.3"/>
+<text x="822" y="449" font-size="13" font-weight="600" fill="#FFFFFF" text-anchor="start">Rotate</text>
+<text x="822" y="466" font-size="11" font-weight="400" fill="#CCCCCC" text-anchor="start">keep the newest 2</text>
+<path d="M792,453 L809,453" stroke="#bdbdbd" stroke-width="1.8" marker-end="url(#a2)"/>
+<rect x="20" y="511" width="14" height="14" rx="3" fill="rgba(255,242,204,0.10)" stroke="#FFF2CC" stroke-width="1.3"/>
+<text x="40" y="522" font-size="12" font-weight="400" fill="#CCCCCC" text-anchor="start">A person decides</text>
+<rect x="159.6" y="511" width="14" height="14" rx="3" fill="#2A2A2A" stroke="#CCCCCC" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="179.6" y="522" font-size="12" font-weight="400" fill="#CCCCCC" text-anchor="start">AI works (on the Jetson)</text>
+<rect x="352.0" y="511" width="14" height="14" rx="3" fill="#2A2A2A" stroke="#6a6a6a" stroke-width="1.3"/>
+<text x="372.0" y="522" font-size="12" font-weight="400" fill="#CCCCCC" text-anchor="start">Server step</text>
+<rect x="458.6" y="511" width="14" height="14" rx="3" fill="#2A2A2A" stroke="#CC0000" stroke-width="1.3"/>
+<text x="478.6" y="522" font-size="12" font-weight="400" fill="#CCCCCC" text-anchor="start">Goes live to users</text>
+<text x="980" y="522" font-size="12" font-weight="400" fill="#CCCCCC" text-anchor="end">Nothing goes live without a person saying yes.</text></svg></div>
+  <p class="scroll-hint">Swipe sideways to see the whole diagram.</p>
 </section>
-<!-- ============ END AT A GLANCE ============ -->
 
-<!-- ============ BIG PICTURE ============ -->
-<h2>1. The big picture</h2>
-<p class="sub">Four layers. People use the apps. The apps live in the cloud. The automation server does the background work. GitHub stores the code and the history.</p>
+<div class="divider" aria-hidden="true"></div>
+<section>
+  <h2>Know the four layers</h2>
+  <p class="sub">People use the apps. The apps live in the cloud. The automation server does the background work. GitHub and Claude handle the code.</p>
+  <dl class="spec">
+    <dt>People</dt>
+    <dd><b>Team members</b> use the apps on phones and laptops and send suggestions. <b>Reviewers and approvers</b> approve suggestions and plans and press "Go live". <b>I</b> can open a Claude Code session on the server from my phone, from anywhere.</dd>
+    <dt>Apps in the cloud</dt>
+    <dd><b>ETS Project Tracker:</b> a React web app on Cloudflare Pages, with Supabase for the database, sign-in and file storage. <b>Limitless Scrum:</b> a React app with a Node back end, running in a container on the robotics team's web server, with PostgreSQL.</dd>
+    <dt>Automation server</dt>
+    <dd>An NVIDIA Jetson Orin NX, a small, low-power Linux computer at home. It runs the <b>ETS suggestion agent</b> and the <b>Limitless suggestion agent</b> every 10 minutes, the <b>ETS nightly backup</b> to the home NAS at 2 AM, and <b>Remote Control</b> for the Claude phone app. Each job is a scheduled Linux service that restarts itself after a crash or a reboot.</dd>
+    <dt>Code and AI</dt>
+    <dd><b>GitHub</b> has one repo per app, and every change is a commit you can undo. <b>Claude</b> reads the code, writes the plans and makes the approved changes.</dd>
+  </dl>
+</section>
 
-<div class="layers">
-  <div class="layer">
-    <div class="tag">People</div>
-    <div class="row">
-      <div class="box human"><b>Team members</b><small>Use the apps on phones and laptops and send suggestions</small></div>
-      <div class="box human"><b>Reviewers / approvers</b><small>Approve suggestions, approve plans and press "Go live"</small></div>
-      <div class="box human"><b>Me, from my phone</b><small>Can open a Claude Code session on the server from anywhere</small></div>
+<div class="divider" aria-hidden="true"></div>
+<section>
+  <h2>Walk through each app</h2>
+  <p class="sub">Every 10 minutes, each agent checks for new work and moves each suggestion one step forward.</p>
+  <div class="stack">
+    <div class="card">
+      <h3>ETS Project Tracker</h3>
+      <p class="note">Reviews happen on GitHub. A push to main goes live by itself.</p>
+      <ol class="flow">
+        <li><b>Pick up.</b> The agent checks the database for suggestions that were just approved.</li>
+        <li><b>Triage.</b> Claude reads the code (read-only) and opens a GitHub issue with one of three outcomes: a proposal (change recommended), no change (with a draft reply), or needs info (with questions). The approvers get an in-app notification and a phone push.</li>
+        <li><b>Review on the issue.</b> An approver comments <code>/approve</code> or <code>/reject</code>. Any other comment counts as feedback, and Claude rewrites the proposal.</li>
+        <li><b>Build.</b> In its own copy of the code, Claude makes the change and adds a notebook entry. The script blocks changes to protected files and requires a clean build.</li>
+        <li><b>Change the database safely (if needed).</b> Before applying anything, the agent runs the access tests, backs up the database, and trial-runs the change and its undo. Then it applies the change. If the tests fail afterward, it runs the undo automatically.</li>
+        <li><b>Ship.</b> The agent pushes to main. GitHub Actions builds the app and deploys it to Cloudflare Pages. The issue closes with a note on how to undo the change.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>Limitless Scrum</h3>
+      <p class="note">Reviews happen inside the app. Every release goes to a preview first.</p>
+      <ol class="flow">
+        <li><b>Pick up.</b> The agent asks the app's server for newly approved suggestions, using a limited key that can only take the agent's own steps.</li>
+        <li><b>Plan.</b> Claude (read-only) writes the problem, the plan, the files it will touch and a "What's New" line. The plan appears in the app under Plans and releases.</li>
+        <li><b>Review in the app.</b> A plan approver chooses Approve, Request changes or Reject. The server saves a frozen copy of the exact plan that was approved.</li>
+        <li><b>Build in a sandbox.</b> Claude makes the change. The install, build and tests then run in a locked-down sandbox that can't see any passwords or keys.</li>
+        <li><b>Preview.</b> The agent tags a new version and opens a pull request on the team website repo. Once it merges, the new version is on a password-protected preview site.</li>
+        <li><b>Go live.</b> When an approver presses Go live in the app, the agent tags a release. The team's web server picks it up, the plan is marked Live, and teammates see a "What's New" popup.</li>
+      </ol>
     </div>
   </div>
-  <div class="arrow-down"><span>▼ use the apps &nbsp;·&nbsp; ▲ get notifications</span></div>
+</section>
 
-  <div class="layer">
-    <div class="tag">The apps (in the cloud)</div>
-    <div class="row">
-      <div class="box ets"><b>ETS Project Tracker</b><small>React web app on Cloudflare Pages, with a Supabase database, sign-in and file storage</small></div>
-      <div class="box lim"><b>Limitless Scrum</b><small>React app and a Node back end in a container on the robotics team's web server, with PostgreSQL</small></div>
-    </div>
+<div class="divider" aria-hidden="true"></div>
+<section>
+  <h2>Compare the two apps</h2>
+  <p class="sub">The same loop, adapted to where each app lives.</p>
+  <div class="table-wrap">
+  <table class="compare">
+    <thead><tr><th></th><th>ETS Project Tracker</th><th>Limitless Scrum</th></tr></thead>
+    <tbody>
+      <tr><th>Who uses it</th><td>Robotics teams, as a scrum board and project tracker</td><td>An FRC team (a rebranded copy of ETS)</td></tr>
+      <tr><th>Where it runs</th><td>Cloudflare Pages, with Supabase for data and sign-in</td><td>A container on the robotics team's server, with PostgreSQL</td></tr>
+      <tr><th>Where people review</th><td>GitHub issues (<code>/approve</code>)</td><td>Inside the app (buttons)</td></tr>
+      <tr><th>How it ships</th><td>Push to main, then an automatic deploy</td><td>Version tag, then preview, then Go live</td></tr>
+      <tr><th>Database changes</th><td>Yes: tested, backed up and undone automatically if needed</td><td>No: builds change code only</td></tr>
+      <tr><th>Extra job</th><td>Nightly full backup to the home NAS (keeps the newest 2)</td><td>None</td></tr>
+      <tr><th>Undo</th><td>Revert the commit (the issue says how)</td><td>Roll the server back to the previous release</td></tr>
+    </tbody>
+  </table>
   </div>
-  <div class="arrow-down"><span>▼ reads suggestions, writes updates &nbsp;·&nbsp; ▲ ships new versions</span></div>
+</section>
 
-  <div class="layer">
-    <div class="tag">The automation server (at home, always on)</div>
-    <div class="row">
-      <div class="box srv"><b>ETS suggestion agent</b><small>Every 10 minutes</small></div>
-      <div class="box srv"><b>Limitless suggestion agent</b><small>Every 10 minutes</small></div>
-      <div class="box srv"><b>ETS nightly backup</b><small>Every night at 2 AM, to the home NAS</small></div>
-      <div class="box srv"><b>Remote Control</b><small>Lets the Claude phone app reach this machine</small></div>
-    </div>
-    <p style="margin:10px 0 0;color:var(--muted);font-size:.9rem">Hardware: an NVIDIA Jetson Orin NX (a small, low-power Linux computer). The jobs are scheduled Linux services that restart themselves after a crash or a reboot.</p>
+<div class="divider" aria-hidden="true"></div>
+<section>
+  <h2>Check the guardrails</h2>
+  <p class="sub">Anyone on a team can type a suggestion, so suggestion text is treated as untrusted from start to finish.</p>
+  <div class="guards">
+    <div class="guard"><b>People hold the keys</b>Only named approvers can approve a plan or a release. The AI can't approve its own work.</div>
+    <div class="guard"><b>Read-only planning</b>The AI that reads suggestions can only read code. It can't run commands, use the internet or call tools.</div>
+    <div class="guard"><b>Build only what was approved</b>The build step sees only the approved plan, never the raw suggestion.</div>
+    <div class="guard"><b>Protected files</b>The agent refuses any change that touches build config, deploy files, its own code or security files.</div>
+    <div class="guard"><b>No secrets in the build</b>Builds and tests run with a clean environment and can't see passwords or tokens. Credentials are used only after every check passes.</div>
+    <div class="guard"><b>Small steps</b>One run at a time, and at most 3 new suggestions per run. Any failure shows "Needs attention" with a "Try again" option.</div>
+    <div class="guard"><b>Backups</b>A full nightly backup, checksum-verified on the NAS, plus a fresh backup right before any database change.</div>
+    <div class="guard"><b>One machine only</b>Each job runs on exactly one computer, so two agents never act on the same suggestion.</div>
   </div>
-  <div class="arrow-down"><span>▼ pushes code, opens issues and pull requests &nbsp;·&nbsp; ▲ pulls code</span></div>
+</section>
 
-  <div class="layer">
-    <div class="tag">Code and history</div>
-    <div class="row">
-      <div class="box"><b>GitHub</b><small>One repo per app. Each change is a commit you can undo</small></div>
-      <div class="box"><b>Claude (AI)</b><small>Reads the code, writes plans and makes the approved changes</small></div>
-    </div>
+<div class="divider" aria-hidden="true"></div>
+<section>
+  <h2>Know why it runs at home</h2>
+  <p class="sub">A small Linux computer, always on, replaced a laptop that slept.</p>
+  <div class="card">
+    <ul class="points">
+      <li><b>Always on.</b> The jobs used to run on a MacBook, which slept, traveled and rebooted for updates. The Jetson stays on and uses little power.</li>
+      <li><b>Runs itself.</b> Each job is a scheduled Linux service. It starts at boot without anyone logging in, and it restarts after a crash.</li>
+      <li><b>Easy to reach.</b> Remote Control lets me open a Claude Code session on the server from the Claude phone app to check logs or fix things.</li>
+      <li><b>Easy to undo.</b> The old Mac copies of the jobs are switched off, not deleted, so any job can be moved back in a few commands.</li>
+    </ul>
   </div>
-</div>
+</section>
 
-<!-- ============ SHARED PATTERN ============ -->
-<h2>2. One idea, both apps: suggestion to release</h2>
-<p class="sub">Both agents follow the same loop. AI does the slow parts. A person approves each key step. Nothing goes live without a human "yes".</p>
-
-<div class="pipe">
-  <div class="step human"><div class="n">STEP 1</div><b>Suggest</b>A teammate submits an idea in the app</div>
-  <div class="join">→</div>
-  <div class="step human"><div class="n">STEP 2</div><b>Approve idea</b>A reviewer marks it approved</div>
-  <div class="join">→</div>
-  <div class="step ai"><div class="n">STEP 3</div><b>AI plans</b>Claude reads the code and writes a plan</div>
-  <div class="join">→</div>
-  <div class="step human"><div class="n">STEP 4</div><b>Approve plan</b>Approve, request changes or reject</div>
-  <div class="join">→</div>
-  <div class="step ai"><div class="n">STEP 5</div><b>AI builds</b>Claude makes exactly the approved change</div>
-  <div class="join">→</div>
-  <div class="step srv"><div class="n">STEP 6</div><b>Checks</b>Build, tests and safety checks must all pass</div>
-  <div class="join">→</div>
-  <div class="step out"><div class="n">STEP 7</div><b>Release</b>Shipped, and everyone is notified</div>
-</div>
-<div class="legend">
-  <span><i style="background:var(--human-soft)"></i>Person decides</span>
-  <span><i style="background:#efeaf8"></i>AI works</span>
-  <span><i style="background:var(--srv-soft)"></i>Server checks</span>
-  <span><i style="background:#eef0f2"></i>Result</span>
-</div>
-
-<!-- ============ PER PROJECT ============ -->
-<h2>3. End to end, app by app</h2>
-<p class="sub">Same loop, with two differences: <b>where the reviewing happens</b> and <b>how a release reaches users</b>.</p>
-
-<div class="two">
-  <div class="card proj-ets">
-    <h3>ETS Project Tracker</h3>
-    <p style="margin:0;color:var(--muted);font-size:.92rem">Reviewing happens on GitHub. A push goes live by itself.</p>
-    <ol class="flow">
-      <li><b>Pick up.</b> Every 10 minutes the agent checks the database for suggestions that were just approved.</li>
-      <li><b>Triage.</b> Claude reads the code (read-only) and opens a GitHub issue with one of three outcomes: <i>proposal</i> (change recommended), <i>no-change</i> (with a draft reply) or <i>needs-info</i> (with questions). The approvers get an in-app notification and a phone push.</li>
-      <li><b>Review on the issue.</b> An approver comments <code>/approve</code> or <code>/reject</code>. Any other comment counts as feedback, and Claude rewrites the proposal.</li>
-      <li><b>Build.</b> In its own copy of the code, Claude makes the change and adds a notebook entry. The script blocks changes to protected files and requires a clean build.</li>
-      <li><b>Database changes (if any).</b> Before anything is applied, the agent runs the access tests, backs up the database, trial-runs the change and its undo, then applies it. If the tests fail afterward, it runs the undo automatically.</li>
-      <li><b>Ship.</b> The agent pushes to <code>main</code>. GitHub Actions builds the app and deploys it to Cloudflare Pages. The issue closes with a note on how to undo the change.</li>
-    </ol>
-  </div>
-
-  <div class="card proj-lim">
-    <h3>Limitless Scrum</h3>
-    <p style="margin:0;color:var(--muted);font-size:.92rem">Reviewing happens inside the app. Changes go to a preview first.</p>
-    <ol class="flow">
-      <li><b>Pick up.</b> Every 10 minutes the agent asks the app's server for newly approved suggestions, using a limited key that can only do the agent's own steps.</li>
-      <li><b>Plan.</b> Claude (read-only) writes the problem, the plan, the files it will touch and a "What's New" line. The plan appears in the app under <i>Plans and releases</i>.</li>
-      <li><b>Review in the app.</b> A plan approver chooses <i>Approve</i>, <i>Request changes</i> or <i>Reject</i>. The server saves a frozen copy of the exact plan that was approved.</li>
-      <li><b>Build in a sandbox.</b> Claude makes the change. The install, build and tests then run in a locked-down sandbox that can't see any passwords or keys.</li>
-      <li><b>Preview.</b> The agent tags a new version and opens a pull request on the team website repo. Once it merges, the new version is on a password-protected <b>preview</b> site.</li>
-      <li><b>Go live.</b> When an approver presses <i>Go live</i> in the app, the agent tags a release. The team's web server picks it up and the plan is marked <i>Live</i>. Teammates see a "What's New" popup.</li>
-    </ol>
-  </div>
-</div>
-
-<h2>4. Side by side</h2>
-<table>
-  <tr><th></th><th>ETS Project Tracker</th><th>Limitless Scrum</th></tr>
-  <tr><td>Who uses it</td><td>Robotics teams, as a scrum board and project tracker</td><td>An FRC team (a rebranded copy of ETS)</td></tr>
-  <tr><td>Where it runs</td><td>Cloudflare Pages, with Supabase for data and sign-in</td><td>A container on the robotics team's server, with PostgreSQL</td></tr>
-  <tr><td>Where humans review</td><td>GitHub issues (<code>/approve</code>)</td><td>Inside the app (buttons)</td></tr>
-  <tr><td>How it ships</td><td>Push to main, then an automatic deploy</td><td>Version tag, then preview, then "Go live"</td></tr>
-  <tr><td>Database changes</td><td>Yes: tested, backed up and undone automatically if needed</td><td>No: the build is code only</td></tr>
-  <tr><td>Extra job</td><td>Nightly full backup to the home NAS (keeps the newest 2)</td><td>None</td></tr>
-  <tr><td>Undo</td><td>Revert the commit (the issue says how)</td><td>Roll the server back to the previous release</td></tr>
-</table>
-
-<!-- ============ SAFETY ============ -->
-<h2>5. Guardrails</h2>
-<p class="sub">Anyone on a team can type a suggestion, so suggestion text is treated as untrusted input from start to finish.</p>
-<div class="guards">
-  <div class="guard"><b>People hold the keys</b>Only named approvers can approve a plan or a release. AI can't approve its own work.</div>
-  <div class="guard"><b>Read-only planning</b>The AI that reads suggestions can only read code: no commands, no internet and no tools.</div>
-  <div class="guard"><b>Build what was approved</b>The build step sees only the approved plan, never the raw suggestion.</div>
-  <div class="guard"><b>Protected files</b>The agent refuses a change that touches build config, deploy files, its own code or security files.</div>
-  <div class="guard"><b>No secrets in the build</b>Builds and tests run with a clean environment and can't see passwords or tokens. Credentials come into play only after every check passes.</div>
-  <div class="guard"><b>Small steps</b>One run at a time and at most 3 new suggestions per run. Every failure shows "Needs attention" and has a "Try again" option.</div>
-  <div class="guard"><b>Backups</b>A full nightly backup, checksum-verified on the NAS, plus a fresh backup right before any database change.</div>
-  <div class="guard"><b>One machine only</b>Each job runs on exactly one computer, so two agents never act on the same suggestion.</div>
-</div>
-
-<!-- ============ SERVER ============ -->
-<h2>6. Why a home server?</h2>
-<div class="card">
-  <ul class="tight">
-    <li><b>Always on.</b> The jobs used to run on a MacBook, which slept, traveled and rebooted for updates. The Jetson stays on and uses little power.</li>
-    <li><b>Runs itself.</b> Each job is a scheduled Linux service. It starts at boot without anyone logging in and restarts after a crash.</li>
-    <li><b>Easy to reach.</b> Remote Control lets me open a Claude Code session on the server from the Claude phone app to check logs or fix things.</li>
-    <li><b>Easy to undo.</b> The old Mac copies of the jobs are switched off, not deleted, so any job can be moved back in a few commands.</li>
-  </ul>
-</div>
-
-<footer>Architecture overview only. Passwords, keys, addresses and account details are left out on purpose.</footer>
+<div class="divider" aria-hidden="true"></div>
+<footer>
+  <p>An architecture overview only. Passwords, keys, addresses and account details are left out on purpose.</p>
+  <p><a href="https://meckman.org/">Meckman Lab</a></p>
+</footer>
 </main>
 </body>
 </html>
