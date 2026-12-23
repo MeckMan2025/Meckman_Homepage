@@ -1,10 +1,24 @@
 # Separate Worker for automationserver.meckman.org (deploy from this folder: npx wrangler deploy)
 name = "meckman-automationserver"
 compatibility_date = "2025-11-09"
+main = "worker.js"
 workers_dev = false
 
 [assets]
 directory = "."
+binding = "ASSETS"
+
+# The Jetson offline alert (worker.js)
+[[durable_objects.bindings]]
+name = "WATCH"
+class_name = "Watch"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Watch"]
+
+[observability]
+enabled = true
 
 [[routes]]
 pattern = "automationserver.meckman.org"
