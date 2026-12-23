@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alerts · Automation Server</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="/manifest.json?v=jet">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=jet">
+<link rel="icon" href="/favicon.ico?v=jet" sizes="any">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Automation">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #000; color: #fff; line-height: 1.6; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 48px 24px 64px; }
+  h1 { font-weight: 300; font-size: 2.1rem; text-align: center; margin-bottom: 32px; }
+  .card { background: #2A2A2A; border: 1px solid rgba(255,242,204,.35); border-radius: 10px; padding: 24px; }
+  p { color: #ccc; } p + p, p + button, button + p, p + textarea, textarea + button { margin-top: 16px; }
+  button { display: block; width: 100%; padding: 14px; font: inherit; font-weight: 600; background: #FFF2CC; color: #000; border: 1px solid #FFF2CC; border-radius: 6px; cursor: pointer; }
+  button:hover { background: #000; color: #FFF2CC; }
+  textarea { display: block; width: 100%; height: 110px; padding: 10px; background: #000; color: #FFF2CC; border: 1px solid rgba(255,242,204,.35); border-radius: 6px; font: 12px ui-monospace, monospace; }
+  .back { text-align: center; margin-top: 32px; } a { color: #FFF2CC; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Connect this phone</h1>
+  <div class="card">
+    <p id="msg" role="status">Get an alert here when a job on the server fails. Only the server's owner can finish connecting a phone.</p>
+    <button id="on">Turn on alerts</button>
+    <div id="done" hidden>
+      <textarea id="code" readonly aria-label="Connection code"></textarea>
+      <button id="copy">Copy code</button>
+    </div>
+  </div>
+  <p class="back"><a href="/">Back to the Automation Server</a></p>
+</main>
+<script>
+(function () {
+  var KEY = 'BChOWGpSD7YLEF8D7Fya9lOD7AwEVCUqpr8HaPJMJZjVb28RgeyaRyHmeGjB7IPysjlkck0deIVXM9UC79U02F8';   // the Jetson's public key (job-alert public-key)
+  var el = function (id) { return document.getElementById(id); };
+  var say = function (t) { el('msg').textContent = t; };
+  var b64 = function (s) { return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  var keyBytes = Uint8Array.from(atob(KEY.replace(/-/g, '+').replace(/_/g, '/') + '='), function (c) { return c.charCodeAt(0); });
+  function show(sub) {
+    el('code').value = b64(JSON.stringify(sub));
+    el('on').hidden = true; el('done').hidden = false;
+    say('Alerts are allowed on this phone. To finish, copy this code and paste it to Claude on the Automation Server.');
+  }
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    el('on').hidden = true;
+    say('On an iPhone, tap Share, then Add to Home Screen. Open Automation from the Home Screen and come back to this page.');
+    return;
+  }
+  navigator.serviceWorker.register('/sw.js').then(function () { return navigator.serviceWorker.ready; })
+    .then(function (r) { return r.pushManager.getSubscription(); })
+    .then(function (s) { if (s) show(s); }).catch(function (e) { say('Something went wrong: ' + e.message); });
+  el('on').onclick = function () {
+    Notification.requestPermission().then(function (p) {
+      if (p !== 'granted') { say('Alerts are blocked. Allow them for Automation in Settings, Notifications, then try again.'); return; }
+      return navigator.serviceWorker.ready.then(function (r) {
+        return r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes });
+      }).then(show);
+    }).catch(function (e) { say('Something went wrong: ' + e.message); });
+  };
+  el('copy').onclick = function () {
+    navigator.clipboard.writeText(el('code').value).then(function () { el('copy').textContent = 'Copied'; },
+      function () { el('code').select(); });
+  };
+})();
+</script>
+</body>
+</html>

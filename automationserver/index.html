@@ -11,10 +11,10 @@
 <meta property="og:url" content="https://automationserver.meckman.org/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#000000">
-<link rel="manifest" href="/manifest.json">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="icon" href="/favicon.ico" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="manifest" href="/manifest.json?v=jet">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=jet">
+<link rel="icon" href="/favicon.ico?v=jet" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=jet">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Automation">
@@ -1052,10 +1052,14 @@
 <div class="divider" aria-hidden="true"></div>
 <footer>
   <p>An architecture overview</p>
+  <p id="alerts" hidden><a href="/alerts.html">Set up alerts on this phone</a></p>
   <p><a href="https://meckman.org/">Meckman Lab</a></p>
 </footer>
 </main>
 <script>
+  // The alerts link shows only in the Home Screen app, not to visitors.
+  if (navigator.standalone || matchMedia('(display-mode: standalone)').matches)
+    document.getElementById('alerts').hidden = false;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches)
     document.querySelectorAll('.crew svg').forEach(function (s) { s.pauseAnimations(); });
 </script>
